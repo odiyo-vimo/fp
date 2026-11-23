@@ -1,0 +1,36 @@
+X-Unsent: 1
+To: Shriji
+Subject: Boomi MFT Flow Promotion - test feedback
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hi Shriji,
+
+As requested, I have tested the Boomi MFT flow promotion build. A quick summary is below.
+
+What worked
+1. Logged in as a standard user, selected a flow and raised a request to promote it to the next environment.
+2. As a standard user I could change flow properties such as the port number. Credentials were not editable.
+3. Submitting the request generated a unique reference.
+4. With approver access I could view the request and accept or decline it.
+5. The history view works well and clearly shows what has happened to the flow.
+
+Gaps found
+1. Target environment credentials cannot be supplied at request time.
+The main intent of flow promotion is that developers and project teams have access to the dev environment only, with no access to test or any higher environment. That means the requester needs to provide the endpoint credentials for the target environment as part of the promotion request. The current build promotes the flow as an unpublished flow, so someone has to log in to the target environment, update the credentials and publish the flow manually. This works against the self-service model.
+
+2. Email notifications are missing.
+The design included email notifications so the requester is kept informed on the progress of their request. This has not been built. I can share the notification details separately; John should also have them.
+
+3. Decline reason is not visible to the requester.
+When a request is declined, the requester cannot see the reason for the decline.
+
+Suggested next steps
+- Add a credential capture step to the promotion request, masked and stored securely, applied to the target flow on approval, with the flow published automatically once approved.
+- Build the requester email notifications to the agreed design.
+- Show the decline reason to the requester in the request view and history.
+
+Happy to walk through any of this.
+
+Thanks,
+Vimal
