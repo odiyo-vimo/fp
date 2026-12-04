@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1580" width="1320" height="1580" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="fa" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#333"/></marker>
+<marker id="oa" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L10,5 L0,9" fill="none" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="ra" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,1 L10,5 L0,9" fill="none" stroke="#B85450" stroke-width="1.3"/></marker></defs>
+<rect width="1320" height="1580" fill="#ffffff"/>
+<text x="40" y="20.333333333333332" font-size="16.0" fill="#222" font-weight="bold">Boomi API Security: Token Validation, Backend Authentication and User Token Propagation</text>
+<rect x="320" y="40" width="500" height="1300" rx="6" fill="#EAF2FB" stroke="#6C8EBF" stroke-dasharray="6 4"/>
+<text x="330" y="58" font-size="12" font-weight="bold" fill="#1f2933">Boomi Platform</text>
+<line x1="130.0" y1="140" x2="130.0" y2="1330" stroke="#8a8a8a" stroke-dasharray="4 4"/>
+<rect x="40" y="80" width="180" height="60" fill="#D5E8D4" stroke="#82B366" stroke-width="1.4"/>
+<text x="130.0" y="107" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">Consumer</text>
+<text x="130.0" y="124" text-anchor="middle" font-size="10" fill="#444">API client application</text>
+<line x1="430.0" y1="140" x2="430.0" y2="1330" stroke="#8a8a8a" stroke-dasharray="4 4"/>
+<rect x="340" y="80" width="180" height="60" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="430.0" y="107" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">Boomi API Gateway</text>
+<text x="430.0" y="124" text-anchor="middle" font-size="10" fill="#444">API Management</text>
+<line x1="710.0" y1="140" x2="710.0" y2="1330" stroke="#8a8a8a" stroke-dasharray="4 4"/>
+<rect x="620" y="80" width="180" height="60" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="710.0" y="107" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">Boomi Integration Process</text>
+<text x="710.0" y="124" text-anchor="middle" font-size="10" fill="#444">Atom / Molecule</text>
+<line x1="1010.0" y1="140" x2="1010.0" y2="1330" stroke="#8a8a8a" stroke-dasharray="4 4"/>
+<rect x="920" y="80" width="180" height="60" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="1010.0" y="107" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">Backend</text>
+<text x="1010.0" y="124" text-anchor="middle" font-size="10" fill="#444">Auth server + API</text>
+<line x1="20" y1="150" x2="1290" y2="150" stroke="#999" stroke-width="1.3" stroke-dasharray="8 4"/>
+<text x="24" y="163.0" font-size="11.0" fill="#555555">Phase 1: Consumer authentication (OAuth 2.0 client credentials)</text>
+<line x1="130" y1="240" x2="430" y2="240" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<path d="M430,255 L475,255 L475,285 L430,285" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<text x="482" y="262.0" font-size="11.0" fill="#222">2. Validate client_id /</text>
+<text x="482" y="276.0" font-size="11.0" fill="#222">client_secret against API</text>
+<text x="482" y="290.0" font-size="11.0" fill="#222">Management registry; resolve</text>
+<text x="482" y="304.0" font-size="11.0" fill="#222">scopes</text>
+<rect x="20" y="305" width="560" height="115" fill="none" stroke="#333" stroke-width="1"/>
+<path d="M20,305 h70 v14 l-8,8 h-62 z" fill="#fff" stroke="#333"/>
+<text x="50" y="320" text-anchor="middle" font-size="11" font-weight="bold">alt</text>
+<text x="95" y="318.0" font-size="11.0" fill="#222">[credentials valid]</text>
+<line x1="430" y1="360" x2="130" y2="360" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#oa)"/>
+<line x1="20" y1="372" x2="580" y2="372" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="24" y="385.0" font-size="11.0" fill="#222">[else]</text>
+<line x1="430" y1="410" x2="130" y2="410" stroke="#B85450" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ra)"/>
+<line x1="20" y1="440" x2="1290" y2="440" stroke="#999" stroke-width="1.3" stroke-dasharray="8 4"/>
+<text x="24" y="453.0" font-size="11.0" fill="#555555">Phase 2: API invocation with Boomi token + user token</text>
+<path d="M130,470 L175,470 L175,500 L130,500" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<text x="182" y="477.0" font-size="11.0" fill="#222">4. Obtain user token (JWS signed</text>
+<text x="182" y="491.0" font-size="11.0" fill="#222">by user IdP); wrap as JWE using</text>
+<text x="182" y="505.0" font-size="11.0" fill="#222">Backend public key (RSA-OAEP-256</text>
+<text x="182" y="519.0" font-size="11.0" fill="#222">/ A256GCM)</text>
+<line x1="130" y1="590" x2="430" y2="590" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<path d="M430,610 L475,610 L475,640 L430,640" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<text x="482" y="617.0" font-size="11.0" fill="#222">6. Validate Boomi token: signature</text>
+<text x="482" y="631.0" font-size="11.0" fill="#222">(JWKS), iss, aud, exp, scope.</text>
+<text x="482" y="645.0" font-size="11.0" fill="#222">Check X-User-Token present and</text>
+<text x="482" y="659.0" font-size="11.0" fill="#222">well formed (JWE compact, 5 parts)</text>
+<rect x="20" y="665" width="560" height="55" fill="none" stroke="#333" stroke-width="1"/>
+<path d="M20,665 h70 v14 l-8,8 h-62 z" fill="#fff" stroke="#333"/>
+<text x="50" y="680" text-anchor="middle" font-size="11" font-weight="bold">break</text>
+<text x="95" y="678.0" font-size="11.0" fill="#222">[Boomi token invalid / expired / insufficient scope]</text>
+<line x1="430" y1="710" x2="130" y2="710" stroke="#B85450" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ra)"/>
+<line x1="430" y1="770" x2="710" y2="770" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<line x1="20" y1="790" x2="1290" y2="790" stroke="#999" stroke-width="1.3" stroke-dasharray="8 4"/>
+<text x="24" y="803.0" font-size="11.0" fill="#555555">Phase 3: Backend authentication and backend API call</text>
+<rect x="600" y="815" width="690" height="125" fill="none" stroke="#333" stroke-width="1"/>
+<path d="M600,815 h70 v14 l-8,8 h-62 z" fill="#fff" stroke="#333"/>
+<text x="630" y="830" text-anchor="middle" font-size="11" font-weight="bold">opt</text>
+<text x="675" y="828.0" font-size="11.0" fill="#222">[no cached Backend token, or token within expiry skew]</text>
+<line x1="710" y1="885" x2="1010" y2="885" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<line x1="1010" y1="930" x2="710" y2="930" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#oa)"/>
+<line x1="710" y1="1020" x2="1010" y2="1020" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<path d="M1010,1040 L1055,1040 L1055,1070 L1010,1070" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<text x="1062" y="1047.0" font-size="11.0" fill="#222">11. Validate Backend token; decrypt</text>
+<text x="1062" y="1061.0" font-size="11.0" fill="#222">JWE with private key (HSM / Key</text>
+<text x="1062" y="1075.0" font-size="11.0" fill="#222">Vault); verify JWS signature and iss,</text>
+<text x="1062" y="1089.0" font-size="11.0" fill="#222">aud, exp, nbf, jti; authorise end</text>
+<text x="1062" y="1103.0" font-size="11.0" fill="#222">user; process request</text>
+<line x1="1010" y1="1120" x2="710" y2="1120" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#oa)"/>
+<line x1="20" y1="1140" x2="1290" y2="1140" stroke="#999" stroke-width="1.3" stroke-dasharray="8 4"/>
+<text x="24" y="1153.0" font-size="11.0" fill="#555555">Phase 4: Response propagation</text>
+<path d="M710,1165 L755,1165 L755,1195 L710,1195" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#fa)"/>
+<text x="762" y="1172.0" font-size="11.0" fill="#222">13. Map / transform response;</text>
+<text x="762" y="1186.0" font-size="11.0" fill="#222">remove internal headers; mask</text>
+<text x="762" y="1200.0" font-size="11.0" fill="#222">tokens in process logs</text>
+<line x1="710" y1="1240" x2="430" y2="1240" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#oa)"/>
+<line x1="430" y1="1295" x2="130" y2="1295" stroke="#333" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#oa)"/>
+<rect x="40" y="1370" width="1240" height="175" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="50" y="1390" font-size="11.0" fill="#222" font-weight="bold">Token placement and protection</text>
+<text x="50" y="1404.0" font-size="11.0" fill="#222">Boomi token: OAuth 2.0 client credentials. client_secret sent only via HTTP Basic over TLS 1.2+ (never in query string). Issued as a signed JWT (RS256/ES256), short lived (e.g. 15 min), sent in the</text>
+<text x="50" y="1418.0" font-size="11.0" fill="#222">standard Authorization: Bearer header.</text>
+<text x="50" y="1432.0" font-size="11.0" fill="#222">User token: sent in a dedicated header X-User-Token so it never collides with the Authorization header. Format is a nested JWT: JWS signed by the user's IdP (RS256/PS256), then encrypted as JWE (alg</text>
+<text x="50" y="1446.0" font-size="11.0" fill="#222">RSA-OAEP-256, enc A256GCM) with the Backend public key (kid from Backend JWKS). Boomi treats it as opaque and forwards it unchanged, giving end-to-end confidentiality and integrity between Consumer and</text>
+<text x="50" y="1460.0" font-size="11.0" fill="#222">Backend.</text>
+<text x="50" y="1474.0" font-size="11.0" fill="#222">Alternative (if Boomi must read user claims): encrypt the JWE to Boomi's key; Boomi decrypts, validates, then re-encrypts for the Backend or performs an RFC 8693 token exchange.</text>
+<text x="50" y="1488.0" font-size="11.0" fill="#222">Backend token: client credentials using private_key_jwt or mTLS; credentials held in Boomi environment extensions / encrypted process properties; token cached until expiry.</text>
+<text x="50" y="1502.0" font-size="11.0" fill="#222">Transport and logging: TLS 1.2+ (TLS 1.3 preferred) on every hop, mTLS between Boomi and Backend. Token values never logged; X-Correlation-ID propagated end to end.</text>
+<rect x="215.0" y="197" width="130.0" height="14" fill="#fff"/><text x="280.0" y="208" text-anchor="middle" font-size="11" fill="#222">1. POST /oauth2/token</text>
+<rect x="122.0" y="211" width="316.0" height="14" fill="#fff"/><text x="280.0" y="222" text-anchor="middle" font-size="11" fill="#222">Authorization: Basic base64(client_id:client_secret)</text>
+<rect x="119.0" y="225" width="322.0" height="14" fill="#fff"/><text x="280.0" y="236" text-anchor="middle" font-size="11" fill="#222">Body: grant_type=client_credentials&amp;scope=&lt;api.scope&gt;</text>
+<rect x="251.0" y="331" width="58.0" height="14" fill="#fff"/><text x="280.0" y="342" text-anchor="middle" font-size="11" fill="#222">3. 200 OK</text>
+<rect x="86.0" y="345" width="388.0" height="14" fill="#fff"/><text x="280.0" y="356" text-anchor="middle" font-size="11" fill="#222">{access_token: &lt;Boomi JWT&gt;, token_type: Bearer, expires_in: 900}</text>
+<rect x="146.0" y="395" width="268.0" height="14" fill="#fff"/><text x="280.0" y="406" text-anchor="middle" font-size="11" fill="#B85450">3a. 401 Unauthorized {error: invalid_client}</text>
+<rect x="200.0" y="533" width="160.0" height="14" fill="#fff"/><text x="280.0" y="544" text-anchor="middle" font-size="11" fill="#222">5. POST /api/v1/{resource}</text>
+<rect x="173.0" y="547" width="214.0" height="14" fill="#fff"/><text x="280.0" y="558" text-anchor="middle" font-size="11" fill="#222">Authorization: Bearer &lt;Boomi token&gt;</text>
+<rect x="173.0" y="561" width="214.0" height="14" fill="#fff"/><text x="280.0" y="572" text-anchor="middle" font-size="11" fill="#222">X-User-Token: &lt;JWE(JWS user token)&gt;</text>
+<rect x="206.0" y="575" width="148.0" height="14" fill="#fff"/><text x="280.0" y="586" text-anchor="middle" font-size="11" fill="#222">X-Correlation-ID: &lt;uuid&gt;</text>
+<rect x="107.0" y="695" width="346.0" height="14" fill="#fff"/><text x="280.0" y="706" text-anchor="middle" font-size="11" fill="#B85450">6a. 401 / 403 {error: invalid_token | insufficient_scope}</text>
+<rect x="412.0" y="741" width="316.0" height="14" fill="#fff"/><text x="570.0" y="752" text-anchor="middle" font-size="11" fill="#222">7. Invoke Integration Process (API Service listener)</text>
+<rect x="322.0" y="755" width="496.0" height="14" fill="#fff"/><text x="570.0" y="766" text-anchor="middle" font-size="11" fill="#222">Consumer Authorization header removed; X-User-Token and X-Correlation-ID forwarded</text>
+<rect x="795.0" y="842" width="130.0" height="14" fill="#fff"/><text x="860.0" y="853" text-anchor="middle" font-size="11" fill="#222">8. POST /oauth2/token</text>
+<rect x="771.0" y="856" width="178.0" height="14" fill="#fff"/><text x="860.0" y="867" text-anchor="middle" font-size="11" fill="#222">grant_type=client_credentials</text>
+<rect x="693.0" y="870" width="334.0" height="14" fill="#fff"/><text x="860.0" y="881" text-anchor="middle" font-size="11" fill="#222">client_assertion: private_key_jwt (or mTLS client cert)</text>
+<rect x="699.0" y="901" width="322.0" height="14" fill="#fff"/><text x="860.0" y="912" text-anchor="middle" font-size="11" fill="#222">9. 200 OK {access_token: &lt;Backend token&gt;, expires_in}</text>
+<rect x="735.0" y="915" width="250.0" height="14" fill="#fff"/><text x="860.0" y="926" text-anchor="middle" font-size="11" fill="#222">(cached in Boomi until expiry minus skew)</text>
+<rect x="765.0" y="963" width="190.0" height="14" fill="#fff"/><text x="860.0" y="974" text-anchor="middle" font-size="11" fill="#222">10. POST /backend/v1/{resource}</text>
+<rect x="747.0" y="977" width="226.0" height="14" fill="#fff"/><text x="860.0" y="988" text-anchor="middle" font-size="11" fill="#222">Authorization: Bearer &lt;Backend token&gt;</text>
+<rect x="735.0" y="991" width="250.0" height="14" fill="#fff"/><text x="860.0" y="1002" text-anchor="middle" font-size="11" fill="#222">X-User-Token: &lt;JWE, propagated unchanged&gt;</text>
+<rect x="786.0" y="1005" width="148.0" height="14" fill="#fff"/><text x="860.0" y="1016" text-anchor="middle" font-size="11" fill="#222">X-Correlation-ID: &lt;uuid&gt;</text>
+<rect x="771.0" y="1105" width="178.0" height="14" fill="#fff"/><text x="860.0" y="1116" text-anchor="middle" font-size="11" fill="#222">12. 200 OK (response payload)</text>
+<rect x="532.0" y="1225" width="76.0" height="14" fill="#fff"/><text x="570.0" y="1236" text-anchor="middle" font-size="11" fill="#222">14. Response</text>
+<rect x="140.0" y="1280" width="280.0" height="14" fill="#fff"/><text x="280.0" y="1291" text-anchor="middle" font-size="11" fill="#222">15. 200 OK (final response) + X-Correlation-ID</text>
+</svg>
