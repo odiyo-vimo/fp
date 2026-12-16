@@ -44,283 +44,299 @@ ol li,ul li{margin-bottom:4px}.note{color:var(--muted);font-size:13px}
 .diagram.b svg{min-width:1100px}table.cards td:first-child{white-space:normal;font-weight:600}table.cards td:first-child code{word-break:normal;white-space:nowrap;font-weight:600}table.cards td code{word-break:normal;overflow-wrap:anywhere}#qs-w td:first-child,#dec-w td:first-child{white-space:nowrap}a{color:var(--accent)}.btn,.btn.alt{}.dlbar a{color:#14304f}.dlbar a.alt{color:#fff}.lead{font-size:16px}
 @media(max-width:640px){table{font-size:13px}section{padding:14px 12px 6px}.dlbar{position:static}}
 </style></head><body>
-<div class="dlbar"><span>Downloads:</span><a class="btn" href="assets/sdec-upload-url-sequence.drawio" download>Sequence diagrams (.drawio)</a><a class="btn" href="assets/sdec-upload-url-sequence.png" download>Option 1 (PNG)</a><a class="btn" href="assets/sdec-upload-url-option2.png" download>Option 2 (PNG)</a><a class="btn" href="assets/sdec-upload-url-api.openapi.yaml" download>Upload URL contract</a><a class="btn" href="assets/sdec-document-registration-api.openapi.yaml" download>UUID registration contract</a><a class="btn" href="assets/mft-upload-links-api.openapi.yaml" download>MFT Upload_Links contract</a><a class="btn" href="assets/docs.zip" download>All files (.zip)</a><a class="btn alt" href="https://viewer.diagrams.net/?tags=%7B%7D&amp;lightbox=1&amp;edit=_blank&amp;layers=1&amp;nav=1#Uhttps://odiyo-vimo.github.io/fp/assets/sdec-upload-url-sequence.drawio" target="_blank" rel="noopener">Open in diagrams.net</a><a class="btn alt" href="sdec-document-checksum.html">Earlier page: Document checksum</a><a class="btn alt" href="sdec-integration.html">SDEC integration</a><a class="btn alt" href="index.html">Main page</a></div>
+<div class="dlbar"><span>Downloads:</span><a class="btn" href="assets/sdec-upload-url-sequence.drawio" download>Sequence diagrams (.drawio)</a><a class="btn" href="assets/sdec-upload-url-sequence.png" download>Option 1 (PNG)</a><a class="btn" href="assets/sdec-upload-url-option2.png" download>Option 2 (PNG)</a><a class="btn" href="assets/sdec-upload-url-api.openapi.yaml" download>Upload URL contract</a><a class="btn" href="assets/sdec-document-registration-api.openapi.yaml" download>SDEC Backend contract</a><a class="btn" href="assets/mft-upload-links-api.openapi.yaml" download>MFT Upload_Links contract</a><a class="btn" href="assets/docs.zip" download>All files (.zip)</a><a class="btn alt" href="https://viewer.diagrams.net/?tags=%7B%7D&amp;lightbox=1&amp;edit=_blank&amp;layers=1&amp;nav=1#Uhttps://odiyo-vimo.github.io/fp/assets/sdec-upload-url-sequence.drawio" target="_blank" rel="noopener">Open in diagrams.net</a><a class="btn alt" href="sdec-document-checksum.html">Earlier page: Document checksum</a><a class="btn alt" href="sdec-integration.html">SDEC integration</a><a class="btn alt" href="index.html">Main page</a></div>
 <header class="wrapx"><div class="in"><h1>SDEC document upload: low-level sequence and upload URL contract</h1>
-<div class="meta">External User Document Upload &middot; v0.2 (draft) &middot; 16 December 2026 &middot; Based on high-level diagram SDEC POC v4.3 &middot; Updates SDEC-MFT-API-01</div>
+<div class="meta">External User Document Upload &middot; v0.3 (draft) &middot; 16 December 2026 &middot; Based on high-level diagram SDEC POC v4.3 &middot; Updates SDEC-MFT-API-01</div>
 <nav><a href="#answer">Summary</a><a href="#options">Options</a><a href="#sequence">Option 1</a><a href="#option2">Option 2</a><a href="#ids">UUID and identifiers</a><a href="#process1">Process 1</a><a href="#nojs">Without JavaScript</a><a href="#contract">Contracts</a><a href="#errors">Errors</a><a href="#changes">Changes</a><a href="#decisions">Decisions</a></nav></div></header>
 <main class="wrapx">
 <section id="answer"><h2>1. Summary</h2>
-<p class="lead">One upload URL serves n documents. After the documents have landed in MFT, Boomi Integration creates the checksums and SDEC issues a UUID for each document. There are two ways to do the last part.</p>
+<p class="lead">The SDEC Frontend / User Browser asks Boomi CAM for one upload URL and sends all documents straight to MFT. The SDEC Backend is used later, to issue a UUID for each document and list it against the submission.</p>
+<ol>
+<li>The frontend calls Boomi CAM, which passes the request to Boomi Integration.</li>
+<li>If the thread ID and interaction ID are not in the request, Boomi Integration gets them from the SDEC Backend.</li>
+<li>Boomi Integration asks MFT for an upload URL, with both IDs as tags, and the URL goes back to the frontend.</li>
+<li>The browser uploads n documents to that URL.</li>
+<li>Boomi Integration creates the checksums and reports the documents to the SDEC Backend. There are two options for this step.</li>
+</ol>
 <ul>
-<li><b>Option 1, attach the UUID in MFT:</b> as each document lands, Process 1 asks SDEC for its UUID and saves the document in an MFT folder named after that UUID.</li>
-<li><b>Option 2, send all documents to SDEC:</b> when the user has finished uploading, Process 1 reads every file, creates the checksums and sends SDEC one complete list with the status of each document. SDEC issues the UUIDs and lists the documents against the submission.</li>
+<li><b>Option 1, attach the UUID in MFT:</b> as each document lands, Process 1 asks the SDEC Backend for its UUID and saves the document in an MFT folder named after that UUID.</li>
+<li><b>Option 2, send all documents to the SDEC Backend:</b> when the user has finished uploading, Process 1 reads every file, creates the checksums and sends the SDEC Backend one complete list with the status of each document. SDEC issues the UUIDs and lists the documents against the submission.</li>
 </ul>
 <p><b>Recommendation: Option 2.</b> It has fewer steps, no second copy of each file, and needs no poller. It works only if MFT can keep the files until submission (Q5 and D-31). Choose Option 1 if the UUID must be visible on the file inside MFT.</p>
-<div class="callout"><b>Main risk:</b> uploads without JavaScript depend on Boomi accepting a plain HTML form and redirecting afterwards. The published Boomi API does not show this. Ask Q1 and Q2 in section 11 before building.</div>
+<div class="callout"><b>Main risk:</b> uploads without JavaScript depend on Boomi accepting a plain HTML form and redirecting afterwards. The published Boomi API does not show this. Ask Q1 and Q2 in section 11 before building. The call to CAM has a similar limit: a page without JavaScript cannot send a Bearer token, so the server side of the SDEC Frontend has to make that call (D-35).</div>
 </section>
 <section><h2>How to use this page</h2><ol>
 <li>Download the .drawio file from the bar at the top to edit the diagrams. Page 1 is Option 1 and page 2 is Option 2. For Visio, open it in diagrams.net and choose File &gt; Export as &gt; VSDX.</li>
 <li>Paste the PNG into the IDD, then use <i>Copy table for Word</i> to paste the step table under it. Step numbers match the diagram.</li>
-<li>Give the OpenAPI files to the developers: the upload URL and Upload_Links contracts to the Boomi team, and the UUID registration contract to the SDEC team, who expose it. Identifiers, hosts and tokens in them are placeholders.</li>
-<li>Send the questions in section 11 to Boomi, and add D-27 to D-33 to the decision log.</li>
-</ol><p class="note">v0.2 replaces v0.1. The UUID is now issued after landing, and the design with one URL per document has been removed. Status values: Agreed (in existing IDD content), Proposed (awaiting sign-off), Open (decision needed).</p></section>
+<li>Give the OpenAPI files to the developers: the upload URL and Upload_Links contracts to the Boomi team, and the SDEC Backend contract to the SDEC team, who expose it. Identifiers, hosts and tokens in them are placeholders.</li>
+<li>Send the questions in section 11 to Boomi, and add D-27 to D-35 to the decision log.</li>
+</ol><p class="note">v0.3: the SDEC Frontend / User Browser calls Boomi CAM directly, the thread and interaction IDs are tags on the upload URL, and the SDEC Backend is used only for the ID lookup and after the upload. v0.2: the UUID is issued after landing. Status values: Agreed (in existing IDD content), Proposed (awaiting sign-off), Open (decision needed).</p></section>
 <section id="options"><h2>2. Options compared</h2>
-<div class="copyhead"><h3>Comparison</h3><button class="copy" data-target="cmp-w">Copy table for Word</button></div><div id="cmp-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>Option 1: attach UUID in MFT</th><th>Option 2: send all documents to SDEC</th></tr></thead><tbody><tr><td>Where the UUID is attached</td><td>On the document in MFT (folder name) and in SDEC</td><td>In SDEC, against the MFT file ID</td></tr><tr><td>Calls from Boomi to SDEC</td><td>2 per document</td><td>1 per upload, with all documents</td></tr><tr><td>Copies of each file in MFT</td><td>2, until the landing copy is purged</td><td>1</td></tr><tr><td>Extra transfer of file content</td><td>Yes, each document is saved again</td><td>No</td></tr><tr><td>What starts the processing</td><td>Each file landing: 5-minute poller in the POC, event connector in live</td><td>The user's button. No poller or Event Streams topic needed</td></tr><tr><td>What the user sees</td><td>Documents appear one by one</td><td>The whole list appears when processing ends. The largest file sets the wait</td></tr><tr><td>Retention in MFT</td><td>Landing copy is needed only for re-tries</td><td>The only copy must be kept until submission, although MFT marks it Completed after the checksum download</td></tr><tr><td>If the user leaves early</td><td>Files are still registered</td><td>Files are not registered</td></tr></tbody></table></div></div></section>
+<div class="copyhead"><h3>Comparison</h3><button class="copy" data-target="cmp-w">Copy table for Word</button></div><div id="cmp-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>Option 1: attach UUID in MFT</th><th>Option 2: send all documents to the SDEC Backend</th></tr></thead><tbody><tr><td>Where the UUID is attached</td><td>On the document in MFT (folder name) and in SDEC</td><td>In SDEC, against the MFT file ID</td></tr><tr><td>Calls from Boomi to the SDEC Backend</td><td>2 per document</td><td>1 per upload, with all documents</td></tr><tr><td>Copies of each file in MFT</td><td>2, until the landing copy is purged</td><td>1</td></tr><tr><td>Extra transfer of file content</td><td>Yes, each document is saved again</td><td>No</td></tr><tr><td>What starts the processing</td><td>Each file landing: 5-minute poller in the POC, event connector in live</td><td>The user's button. No poller or Event Streams topic needed</td></tr><tr><td>What the user sees</td><td>Documents appear one by one</td><td>The whole list appears when processing ends. The largest file sets the wait</td></tr><tr><td>Retention in MFT</td><td>Landing copy is needed only for re-tries</td><td>The only copy must be kept until submission, although MFT marks it Completed after the checksum download</td></tr><tr><td>If the user leaves early</td><td>Files are still registered</td><td>Files are not registered</td></tr></tbody></table></div></div></section>
 <section id="sequence"><h2>3. Option 1: attach the UUID in MFT</h2>
 <p><b>Why the document is saved a second time:</b> Boomi's published documentation shows no way to add a tag to a file that is already in MFT. It also says that the MFT connector marks a file as Completed once it is downloaded, and that Completed files can be purged. Saving the document under its UUID puts the UUID on the stored document and leaves a fresh copy for submission.</p>
 <p>Scroll the diagram sideways on a small screen, or <a href="assets/sdec-upload-url-sequence.png">open the full-size image</a>.</p>
-<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1940 2559" width="1940" height="2559" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, one upload URL, UUID attached after landing"><rect width="1940" height="2559" fill="#fff"/>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2130 2603" width="2130" height="2603" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, one upload URL, UUID attached after landing"><rect width="2130" height="2603" fill="#fff"/>
 <defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 1L10 5L0 9z" fill="#333"/></marker><marker id="o" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1L10 5L1 9" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
-<rect x="708" y="18" width="1214" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="1315.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
-<line x1="150" y1="116" x2="150" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="50" y="58" width="200" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">User&#x27;s browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">SDEC Portal page</text>
-<line x1="480" y1="116" x2="480" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="380" y="58" width="200" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
-<line x1="820" y1="116" x2="820" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="720" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="820" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="820" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
-<line x1="1110" y1="116" x2="1110" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1010" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1110" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="1110" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, poller, Process 1</text>
-<line x1="1480" y1="116" x2="1480" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1380" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">landing area, documents area</text>
-<line x1="1810" y1="116" x2="1810" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1710" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1810" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Event Streams</text><text x="1810" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Topic 1</text>
-<rect x="24" y="142" width="1892" height="578" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
-<rect x="24" y="738" width="1892" height="371" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 738h288v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="757" font-weight="700" fill="#5c4a1e">2. Upload n documents to the same URL</text>
-<rect x="42" y="780" width="1856" height="192" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 780h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="799" font-weight="700" fill="#27415f">Loop: each document</text>
-<rect x="24" y="1127" width="1892" height="1000" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1127h490v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1146" font-weight="700" fill="#5c4a1e">3. After landing: create the checksum, get the UUID from SDEC, attach it</text>
-<rect x="42" y="1342" width="1856" height="657" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1342h215v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1361" font-weight="700" fill="#27415f">Loop: each landed document</text>
-<rect x="24" y="2145" width="1892" height="152" fill="none" stroke="#b85450" stroke-width="1.3"/><path d="M24 2145h283v16l-10 12H24z" fill="#f8cecc" stroke="#b85450"/><text x="34" y="2164" font-weight="700" fill="#7a2b28">Exception: file infected or not scannable</text>
-<rect x="24" y="2315" width="1892" height="208" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 2315h226v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="2334" font-weight="700" fill="#5c4a1e">4. Use the UUID at submission</text>
-<rect x="238" y="190" width="153" height="17" fill="#fff"/>
-<text x="315.0" y="202" text-anchor="middle" fill="#1f2933">1. Open the upload page</text>
-<line x1="150" y1="211" x2="480" y2="211" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="509" y="237" width="282" height="33" fill="#fff"/>
-<text x="650.0" y="249" text-anchor="middle" fill="#1f2933">2. POST /generate_presignedurl, Bearer token,</text>
-<text x="650.0" y="265" text-anchor="middle" fill="#1f2933">sessionId, maxFileCount = n</text>
-<line x1="480" y1="274" x2="820" y2="274" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M820 300h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="856" y="312" fill="#1f2933">3. Validate token (signature from IdP</text>
-<text x="856" y="328" fill="#1f2933">JWKS, issuer, audience, expiry, scope),</text>
-<text x="856" y="344" fill="#1f2933">schema and rate limit</text>
-<rect x="845" y="372" width="241" height="17" fill="#fff"/>
-<text x="965.0" y="384" text-anchor="middle" fill="#1f2933">4. Forward request and verified client ID</text>
-<line x1="820" y1="393" x2="1110" y2="393" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1110 419h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="431" fill="#1f2933">5. Process 0: build the MFT payload.</text>
-<text x="1146" y="447" fill="#1f2933">baseSubfolder = sessionId,</text>
-<text x="1146" y="463" fill="#1f2933">maxFileCount = n</text>
-<rect x="1128" y="491" width="334" height="17" fill="#fff"/>
-<text x="1295.0" y="503" text-anchor="middle" fill="#1f2933">6. POST /api/Files/1.0/Upload_Links with ApiKey header</text>
-<line x1="1110" y1="512" x2="1480" y2="512" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1164" y="538" width="263" height="17" fill="#fff"/>
-<text x="1295.0" y="550" text-anchor="middle" fill="#1f2933">7. token, id (upload link ID), expiresAt, limits</text>
-<line x1="1480" y1="559" x2="1110" y2="559" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="843" y="585" width="243" height="17" fill="#fff"/>
-<text x="965.0" y="597" text-anchor="middle" fill="#1f2933">8. 201 url, uploadLinkId, expiresAt, limits</text>
-<line x1="1110" y1="606" x2="820" y2="606" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="528" y="632" width="243" height="17" fill="#fff"/>
-<text x="650.0" y="644" text-anchor="middle" fill="#1f2933">9. 201 url, uploadLinkId, expiresAt, limits</text>
-<line x1="820" y1="653" x2="480" y2="653" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="200" y="679" width="230" height="17" fill="#fff"/>
-<text x="315.0" y="691" text-anchor="middle" fill="#1f2933">10. Upload page with one upload URL</text>
-<line x1="480" y1="700" x2="150" y2="700" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="577" y="828" width="475" height="17" fill="#fff"/>
-<text x="815.0" y="840" text-anchor="middle" fill="#1f2933">11. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
-<line x1="150" y1="849" x2="1480" y2="849" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1480 875h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1516" y="887" fill="#1f2933">12. Landing area: store under</text>
-<text x="1516" y="903" fill="#1f2933">/{sessionId}/ and assign a landing fileId</text>
-<rect x="585" y="931" width="461" height="17" fill="#fff"/>
-<text x="815.0" y="943" text-anchor="middle" fill="#1f2933">13. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
-<line x1="1480" y1="952" x2="150" y2="952" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="176" y="996" width="278" height="33" fill="#fff"/>
-<text x="315.0" y="1008" text-anchor="middle" fill="#1f2933">14. Upload finished: open the document status</text>
-<text x="315.0" y="1024" text-anchor="middle" fill="#1f2933">page</text>
-<line x1="150" y1="1033" x2="480" y2="1033" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1480 1059h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1516" y="1071" fill="#1f2933">15. AV scan. Only clean files continue</text>
-<rect x="1142" y="1175" width="307" height="33" fill="#fff"/>
-<text x="1295.0" y="1187" text-anchor="middle" fill="#1f2933">16. Poller, every 5 min (POC): list staged files in the</text>
-<text x="1295.0" y="1203" text-anchor="middle" fill="#1f2933">landing area</text>
-<line x1="1110" y1="1212" x2="1480" y2="1212" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1132" y="1238" width="325" height="33" fill="#fff"/>
-<text x="1295.0" y="1250" text-anchor="middle" fill="#1f2933">17. landing fileId, name, size, subfolderPath containing</text>
-<text x="1295.0" y="1266" text-anchor="middle" fill="#1f2933">sessionId</text>
-<line x1="1480" y1="1275" x2="1110" y2="1275" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1374" y="1301" width="173" height="17" fill="#fff"/>
-<text x="1460.0" y="1313" text-anchor="middle" fill="#1f2933">18. Publish file landed event</text>
-<line x1="1110" y1="1322" x2="1810" y2="1322" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1355" y="1390" width="209" height="17" fill="#fff"/>
-<text x="1460.0" y="1402" text-anchor="middle" fill="#1f2933">19. Process 1 consumes the event</text>
-<line x1="1810" y1="1411" x2="1110" y2="1411" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1182" y="1437" width="225" height="17" fill="#fff"/>
-<text x="1295.0" y="1449" text-anchor="middle" fill="#1f2933">20. Download the file by landing fileId</text>
-<line x1="1110" y1="1458" x2="1480" y2="1458" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1247" y="1484" width="96" height="17" fill="#fff"/>
-<text x="1295.0" y="1496" text-anchor="middle" fill="#1f2933">21. File stream</text>
-<line x1="1480" y1="1505" x2="1110" y2="1505" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<path d="M1110 1531h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="1543" fill="#1f2933">22. Compute SHA-256. Count bytes</text>
-<text x="1146" y="1559" fill="#1f2933">and compare with the MFT file size</text>
-<rect x="500" y="1587" width="590" height="33" fill="#fff"/>
-<text x="795.0" y="1599" text-anchor="middle" fill="#1f2933">23. Request a UUID: POST /documents with landingFileId, sessionId, documentName, fileSizeBytes,</text>
-<text x="795.0" y="1615" text-anchor="middle" fill="#1f2933">checksumSha256</text>
-<line x1="1110" y1="1624" x2="480" y2="1624" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M480 1650h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="516" y="1662" fill="#1f2933">24. Issue externalDocumentId (UUID)</text>
-<text x="516" y="1678" fill="#1f2933">for this document. Store it with the</text>
-<text x="516" y="1694" fill="#1f2933">name, size and checksum, status</text>
-<text x="516" y="1710" fill="#1f2933">REGISTERED</text>
-<rect x="708" y="1738" width="173" height="17" fill="#fff"/>
-<text x="795.0" y="1750" text-anchor="middle" fill="#1f2933">25. 201 externalDocumentId</text>
-<line x1="480" y1="1759" x2="1110" y2="1759" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1126" y="1785" width="338" height="33" fill="#fff"/>
-<text x="1295.0" y="1797" text-anchor="middle" fill="#1f2933">26. Attach the UUID: save the file to the documents area,</text>
-<text x="1295.0" y="1813" text-anchor="middle" fill="#1f2933">Subfolder Path = externalDocumentId</text>
-<line x1="1110" y1="1822" x2="1480" y2="1822" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1162" y="1848" width="267" height="33" fill="#fff"/>
-<text x="1295.0" y="1860" text-anchor="middle" fill="#1f2933">27. Stored. mftFileId read from the file list for</text>
-<text x="1295.0" y="1876" text-anchor="middle" fill="#1f2933">/{externalDocumentId}/</text>
-<line x1="1480" y1="1885" x2="1110" y2="1885" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="582" y="1911" width="427" height="17" fill="#fff"/>
-<text x="795.0" y="1923" text-anchor="middle" fill="#1f2933">28. PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</text>
-<line x1="1110" y1="1932" x2="480" y2="1932" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="757" y="1958" width="76" height="17" fill="#fff"/>
-<text x="795.0" y="1970" text-anchor="middle" fill="#1f2933">29. 200 OK</text>
-<line x1="480" y1="1979" x2="1110" y2="1979" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="241" y="2023" width="148" height="17" fill="#fff"/>
-<text x="315.0" y="2035" text-anchor="middle" fill="#1f2933">30. Refresh status page</text>
-<line x1="150" y1="2044" x2="480" y2="2044" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="175" y="2070" width="280" height="33" fill="#fff"/>
-<text x="315.0" y="2082" text-anchor="middle" fill="#1f2933">31. List of documents: name, size, status. User</text>
-<text x="315.0" y="2098" text-anchor="middle" fill="#1f2933">confirms the list is complete</text>
-<line x1="480" y1="2107" x2="150" y2="2107" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="556" y="2193" width="477" height="17" fill="#fff"/>
-<text x="795.0" y="2205" text-anchor="middle" fill="#1f2933">32. POST /rejected-documents: landingFileId, sessionId, documentName, reason</text>
-<line x1="1110" y1="2214" x2="480" y2="2214" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="187" y="2240" width="256" height="33" fill="#fff"/>
-<text x="315.0" y="2252" text-anchor="middle" fill="#1f2933">33. File shown as rejected. User uploads a</text>
-<text x="315.0" y="2268" text-anchor="middle" fill="#1f2933">replacement</text>
-<line x1="480" y1="2277" x2="150" y2="2277" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="542" y="2363" width="506" height="17" fill="#fff"/>
-<text x="795.0" y="2375" text-anchor="middle" fill="#1f2933">34. Transfer request (through CAM): externalDocumentId, mftFileId, checksumSha256</text>
-<line x1="480" y1="2384" x2="1110" y2="2384" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1174" y="2410" width="243" height="17" fill="#fff"/>
-<text x="1295.0" y="2422" text-anchor="middle" fill="#1f2933">35. Download the document by mftFileId</text>
-<line x1="1110" y1="2431" x2="1480" y2="2431" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1110 2457h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="2469" fill="#1f2933">36. Re-hash and compare with</text>
-<text x="1146" y="2485" fill="#1f2933">checksumSha256. Send the UUID with</text>
-<text x="1146" y="2501" fill="#1f2933">the document</text></svg></div>
-<div class="copyhead"><h3>Step description</h3><button class="copy" data-target="steps-w">Copy table for Word</button></div><div id="steps-w"><div class="tw"><table class="steps"><thead><tr><th>#</th><th>Participants</th><th>Message</th><th>What happens</th></tr></thead><tbody><tr class="grp"><td colspan="4">1. Request one upload URL for n documents</td></tr><tr><td>1</td><td>User&#x27;s browser to SDEC Backend</td><td>Open the upload page</td><td>No file details are needed at this point, so the journey is the same with and without JavaScript.</td></tr><tr><td>2</td><td>SDEC Backend to Boomi CAM</td><td>POST /generate_presignedurl, Bearer token, sessionId, maxFileCount = n</td><td>One request for the whole upload. sessionId is SDEC&#x27;s own session ID. Boomi passes it through unchanged, so that SDEC can tell whose upload a landed file belongs to. No document UUID exists yet.</td></tr><tr><td>3</td><td>Boomi CAM</td><td>Validate token (signature from IdP JWKS, issuer, audience, expiry, scope), schema and rate limit</td><td>Boomi CAM rejects bad calls before they reach the integration layer.</td></tr><tr><td>4</td><td>Boomi CAM to Boomi Integration</td><td>Forward request and verified client ID</td><td>CAM passes the body and the verified client ID to Process 0.</td></tr><tr><td>5</td><td>Boomi Integration</td><td>Process 0: build the MFT payload. baseSubfolder = sessionId, maxFileCount = n</td><td>flowEndpointId and serverPathId come from environment settings.</td></tr><tr><td>6</td><td>Boomi Integration to Boomi MFT</td><td>POST /api/Files/1.0/Upload_Links with ApiKey header</td><td>The MFT API key stays inside the integration layer.</td></tr><tr><td>7</td><td>Boomi MFT to Boomi Integration</td><td>token, id (upload link ID), expiresAt, limits</td><td>The sample response has no URL field, so Process 0 builds the upload URL from the token (D-28).</td></tr><tr><td>8</td><td>Boomi Integration to Boomi CAM</td><td>201 url, uploadLinkId, expiresAt, limits</td><td>The URL is masked in logs.</td></tr><tr><td>9</td><td>Boomi CAM to SDEC Backend</td><td>201 url, uploadLinkId, expiresAt, limits</td><td>SDEC stores the link ID and expiry.</td></tr><tr><td>10</td><td>SDEC Backend to User&#x27;s browser</td><td>Upload page with one upload URL</td><td>No access token or API key reaches the browser.</td></tr><tr class="grp"><td colspan="4">2. Upload n documents to the same URL</td></tr><tr><td>11</td><td>User&#x27;s browser to Boomi MFT</td><td>Send the file to the upload URL (multipart/form-data). No UUID, no checksum</td><td>The content bypasses CAM and Integration. With JavaScript the page sends the files one after another. Without JavaScript the user submits an HTML form, one file at a time, to the same URL (D-28).</td></tr><tr><td>12</td><td>Boomi MFT</td><td>Landing area: store under /{sessionId}/ and assign a landing fileId</td><td>The document has landed but has no UUID yet.</td></tr><tr><td>13</td><td>Boomi MFT to User&#x27;s browser</td><td>Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</td><td>Accepted means the bytes were received. The redirect for plain forms must be confirmed by Boomi (D-28).</td></tr><tr><td>14</td><td>User&#x27;s browser to SDEC Backend</td><td>Upload finished: open the document status page</td><td>SDEC shows the upload as Processing until phase 3 completes.</td></tr><tr><td>15</td><td>Boomi MFT</td><td>AV scan. Only clean files continue</td><td>A file that is infected, or that could not be scanned, follows the exception frame below.</td></tr><tr class="grp"><td colspan="4">3. After landing: create the checksum, get the UUID from SDEC, attach it</td></tr><tr><td>16</td><td>Boomi Integration to Boomi MFT</td><td>Poller, every 5 min (POC): list staged files in the landing area</td><td>POC only. In live, the MFT to Event Streams connector replaces the poller (steps 16 to 18).</td></tr><tr><td>17</td><td>Boomi MFT to Boomi Integration</td><td>landing fileId, name, size, subfolderPath containing sessionId</td><td>File details only.</td></tr><tr><td>18</td><td>Boomi Integration to Boomi Event Streams</td><td>Publish file landed event</td><td>One event per clean file.</td></tr><tr><td>19</td><td>Boomi Event Streams to Boomi Integration</td><td>Process 1 consumes the event</td><td>Exclusive topic, so one consumer handles each file. Failed messages are re-tried, then dead-lettered.</td></tr><tr><td>20</td><td>Boomi Integration to Boomi MFT</td><td>Download the file by landing fileId</td><td>With the Boomi MFT connector, a downloaded file changes to Completed and can be purged. Step 26 saves a new copy.</td></tr><tr><td>21</td><td>Boomi MFT to Boomi Integration</td><td>File stream</td><td>Process 1 holds the file in its temporary storage until step 26.</td></tr><tr><td>22</td><td>Boomi Integration</td><td>Compute SHA-256. Count bytes and compare with the MFT file size</td><td>This is the first checksum in the chain. If the byte count differs, the download was incomplete and is re-tried.</td></tr><tr><td>23</td><td>Boomi Integration to SDEC Backend</td><td>Request a UUID: POST /documents with landingFileId, sessionId, documentName, fileSizeBytes, checksumSha256</td><td>This is how SDEC learns which document was uploaded.</td></tr><tr><td>24</td><td>SDEC Backend</td><td>Issue externalDocumentId (UUID) for this document. Store it with the name, size and checksum, status REGISTERED</td><td>One UUID per document, issued only by SDEC. If Boomi repeats the call with the same landingFileId, SDEC returns the same UUID.</td></tr><tr><td>25</td><td>SDEC Backend to Boomi Integration</td><td>201 externalDocumentId</td><td>Process 1 now has the document and its UUID together.</td></tr><tr><td>26</td><td>Boomi Integration to Boomi MFT</td><td>Attach the UUID: save the file to the documents area, Subfolder Path = externalDocumentId</td><td>The UUID is now part of the stored document. The Boomi MFT connector can set Subfolder Path for each document, so no new MFT feature is needed.</td></tr><tr><td>27</td><td>Boomi MFT to Boomi Integration</td><td>Stored. mftFileId read from the file list for /{externalDocumentId}/</td><td>mftFileId is the primary identifier of the document in MFT from now on. The landing copy is purged under the MFT retention rule.</td></tr><tr><td>28</td><td>Boomi Integration to SDEC Backend</td><td>PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</td><td>SDEC stores the MFT file ID against its UUID.</td></tr><tr><td>29</td><td>SDEC Backend to Boomi Integration</td><td>200 OK</td><td>Boomi keeps no mapping table. Process 1 logs the UUID and both file IDs for audit.</td></tr><tr><td>30</td><td>User&#x27;s browser to SDEC Backend</td><td>Refresh status page</td><td>Automatic with JavaScript, a Refresh button without it.</td></tr><tr><td>31</td><td>SDEC Backend to User&#x27;s browser</td><td>List of documents: name, size, status. User confirms the list is complete</td><td>SDEC cannot know how many files the user meant to upload without JavaScript, so the user confirms before submission.</td></tr><tr class="grp"><td colspan="4">Exception: file infected or not scannable</td></tr><tr><td>32</td><td>Boomi Integration to SDEC Backend</td><td>POST /rejected-documents: landingFileId, sessionId, documentName, reason</td><td>No content is downloaded, no checksum is created and no UUID is issued.</td></tr><tr><td>33</td><td>SDEC Backend to User&#x27;s browser</td><td>File shown as rejected. User uploads a replacement</td><td>The same URL can be used if it is still valid and n has not been reached.</td></tr><tr class="grp"><td colspan="4">4. Use the UUID at submission</td></tr><tr><td>34</td><td>SDEC Backend to Boomi Integration</td><td>Transfer request (through CAM): externalDocumentId, mftFileId, checksumSha256</td><td>SDEC passes all three values, so Boomi can find the document directly.</td></tr><tr><td>35</td><td>Boomi Integration to Boomi MFT</td><td>Download the document by mftFileId</td><td>The document is read for delivery to NRS and eDMS.</td></tr><tr><td>36</td><td>Boomi Integration</td><td>Re-hash and compare with checksumSha256. Send the UUID with the document</td><td>The UUID goes to NRS and eDMS as document metadata. If the checksum differs, the transfer stops and SDEC is told.</td></tr></tbody></table></div></div>
+<rect x="370" y="18" width="1260" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="1000.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
+<line x1="150" y1="116" x2="150" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="32" y="58" width="236" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Frontend / User Browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">upload page</text>
+<line x1="500" y1="116" x2="500" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="382" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="500" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="500" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
+<line x1="800" y1="116" x2="800" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="682" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="800" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="800" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, poller, Process 1</text>
+<line x1="1170" y1="116" x2="1170" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1052" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1170" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1170" y="102" text-anchor="middle" font-size="12" fill="#3b4754">landing area, documents area</text>
+<line x1="1500" y1="116" x2="1500" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1382" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1500" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Event Streams</text><text x="1500" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Topic 1</text>
+<line x1="1800" y1="116" x2="1800" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1682" y="58" width="236" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="1800" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="1800" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
+<rect x="24" y="142" width="2082" height="670" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
+<rect x="42" y="366" width="2046" height="136" fill="none" stroke="#82b366" stroke-width="1.3"/><path d="M42 366h550v16l-10 12H42z" fill="#e2f0d9" stroke="#82b366"/><text x="52" y="385" font-weight="700" fill="#2f5a1c">Optional: only if threadId or interactionId is not in the request (to be clarified, D-34)</text>
+<rect x="24" y="830" width="2082" height="324" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 830h350v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="849" font-weight="700" fill="#5c4a1e">2. Upload n documents directly to MFT, same URL</text>
+<rect x="42" y="872" width="2046" height="208" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 872h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="891" font-weight="700" fill="#27415f">Loop: each document</text>
+<rect x="24" y="1172" width="2082" height="968" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1172h574v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1191" font-weight="700" fill="#5c4a1e">3. After landing: create the checksum, get the UUID from the SDEC Backend, attach it</text>
+<rect x="42" y="1387" width="2046" height="641" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1387h215v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1406" font-weight="700" fill="#27415f">Loop: each landed document</text>
+<rect x="24" y="2158" width="2082" height="136" fill="none" stroke="#b85450" stroke-width="1.3"/><path d="M24 2158h283v16l-10 12H24z" fill="#f8cecc" stroke="#b85450"/><text x="34" y="2177" font-weight="700" fill="#7a2b28">Exception: file infected or not scannable</text>
+<rect x="24" y="2312" width="2082" height="255" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 2312h120v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="2331" font-weight="700" fill="#5c4a1e">4. Submission</text>
+<rect x="166" y="190" width="318" height="33" fill="#fff"/>
+<text x="325.0" y="202" text-anchor="middle" fill="#1f2933">1. POST /generate_presignedurl, Bearer token,</text>
+<text x="325.0" y="218" text-anchor="middle" fill="#1f2933">maxFileCount = n, threadId and interactionId if known</text>
+<line x1="150" y1="227" x2="500" y2="227" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M500 253h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="536" y="265" fill="#1f2933">2. Validate token (signature, issuer,</text>
+<text x="536" y="281" fill="#1f2933">audience, expiry, scope), schema and</text>
+<text x="536" y="297" fill="#1f2933">rate limit</text>
+<rect x="538" y="325" width="225" height="17" fill="#fff"/>
+<text x="650.0" y="337" text-anchor="middle" fill="#1f2933">3. Forward request and verified caller</text>
+<line x1="500" y1="346" x2="800" y2="346" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1233" y="414" width="134" height="17" fill="#fff"/>
+<text x="1300.0" y="426" text-anchor="middle" fill="#1f2933">4. Get upload context</text>
+<line x1="800" y1="435" x2="1800" y2="435" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1225" y="461" width="150" height="17" fill="#fff"/>
+<text x="1300.0" y="473" text-anchor="middle" fill="#1f2933">5. threadId, interactionId</text>
+<line x1="1800" y1="482" x2="800" y2="482" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 526h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="538" fill="#1f2933">6. Process 0: build the MFT payload.</text>
+<text x="836" y="554" fill="#1f2933">Tags = threadId, interactionId.</text>
+<text x="836" y="570" fill="#1f2933">baseSubfolder = threadId/interactionId.</text>
+<text x="836" y="586" fill="#1f2933">maxFileCount = n</text>
+<rect x="818" y="614" width="334" height="17" fill="#fff"/>
+<text x="985.0" y="626" text-anchor="middle" fill="#1f2933">7. POST /api/Files/1.0/Upload_Links with ApiKey header</text>
+<line x1="800" y1="635" x2="1170" y2="635" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="854" y="661" width="263" height="17" fill="#fff"/>
+<text x="985.0" y="673" text-anchor="middle" fill="#1f2933">8. token, id (upload link ID), expiresAt, limits</text>
+<line x1="1170" y1="682" x2="800" y2="682" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="539" y="708" width="221" height="33" fill="#fff"/>
+<text x="650.0" y="720" text-anchor="middle" fill="#1f2933">9. 201 url, expiresAt, limits, threadId,</text>
+<text x="650.0" y="736" text-anchor="middle" fill="#1f2933">interactionId</text>
+<line x1="800" y1="745" x2="500" y2="745" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="174" y="771" width="303" height="17" fill="#fff"/>
+<text x="325.0" y="783" text-anchor="middle" fill="#1f2933">10. 201 url, expiresAt, limits, threadId, interactionId</text>
+<line x1="500" y1="792" x2="150" y2="792" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="422" y="920" width="475" height="17" fill="#fff"/>
+<text x="660.0" y="932" text-anchor="middle" fill="#1f2933">11. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
+<line x1="150" y1="941" x2="1170" y2="941" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1170 967h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1206" y="979" fill="#1f2933">12. Landing area: store under</text>
+<text x="1206" y="995" fill="#1f2933">/{threadId}/{interactionId}/, assign</text>
+<text x="1206" y="1011" fill="#1f2933">landing fileId</text>
+<rect x="430" y="1039" width="461" height="17" fill="#fff"/>
+<text x="660.0" y="1051" text-anchor="middle" fill="#1f2933">13. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
+<line x1="1170" y1="1060" x2="150" y2="1060" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M1170 1104h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1206" y="1116" fill="#1f2933">14. AV scan. Only clean files continue</text>
+<rect x="832" y="1220" width="307" height="33" fill="#fff"/>
+<text x="985.0" y="1232" text-anchor="middle" fill="#1f2933">15. Poller, every 5 min (POC): list staged files in the</text>
+<text x="985.0" y="1248" text-anchor="middle" fill="#1f2933">landing area</text>
+<line x1="800" y1="1257" x2="1170" y2="1257" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="815" y="1283" width="340" height="33" fill="#fff"/>
+<text x="985.0" y="1295" text-anchor="middle" fill="#1f2933">16. landing fileId, name, size, subfolderPath with threadId</text>
+<text x="985.0" y="1311" text-anchor="middle" fill="#1f2933">and interactionId</text>
+<line x1="1170" y1="1320" x2="800" y2="1320" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1064" y="1346" width="173" height="17" fill="#fff"/>
+<text x="1150.0" y="1358" text-anchor="middle" fill="#1f2933">17. Publish file landed event</text>
+<line x1="800" y1="1367" x2="1500" y2="1367" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1045" y="1435" width="209" height="17" fill="#fff"/>
+<text x="1150.0" y="1447" text-anchor="middle" fill="#1f2933">18. Process 1 consumes the event</text>
+<line x1="1500" y1="1456" x2="800" y2="1456" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="872" y="1482" width="225" height="17" fill="#fff"/>
+<text x="985.0" y="1494" text-anchor="middle" fill="#1f2933">19. Download the file by landing fileId</text>
+<line x1="800" y1="1503" x2="1170" y2="1503" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="937" y="1529" width="96" height="17" fill="#fff"/>
+<text x="985.0" y="1541" text-anchor="middle" fill="#1f2933">20. File stream</text>
+<line x1="1170" y1="1550" x2="800" y2="1550" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 1576h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="1588" fill="#1f2933">21. Compute SHA-256. Count bytes</text>
+<text x="836" y="1604" fill="#1f2933">and compare with the MFT file size</text>
+<rect x="916" y="1632" width="768" height="17" fill="#fff"/>
+<text x="1300.0" y="1644" text-anchor="middle" fill="#1f2933">22. Request a UUID: POST /documents with landingFileId, threadId, interactionId, documentName, fileSizeBytes, checksumSha256</text>
+<line x1="800" y1="1653" x2="1800" y2="1653" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1800 1679h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1836" y="1691" fill="#1f2933">23. Issue externalDocumentId (UUID)</text>
+<text x="1836" y="1707" fill="#1f2933">for this document. Store it against the</text>
+<text x="1836" y="1723" fill="#1f2933">thread and interaction, status</text>
+<text x="1836" y="1739" fill="#1f2933">REGISTERED</text>
+<rect x="1213" y="1767" width="173" height="17" fill="#fff"/>
+<text x="1300.0" y="1779" text-anchor="middle" fill="#1f2933">24. 201 externalDocumentId</text>
+<line x1="1800" y1="1788" x2="800" y2="1788" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="816" y="1814" width="338" height="33" fill="#fff"/>
+<text x="985.0" y="1826" text-anchor="middle" fill="#1f2933">25. Attach the UUID: save the file to the documents area,</text>
+<text x="985.0" y="1842" text-anchor="middle" fill="#1f2933">Subfolder Path = externalDocumentId</text>
+<line x1="800" y1="1851" x2="1170" y2="1851" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="852" y="1877" width="267" height="33" fill="#fff"/>
+<text x="985.0" y="1889" text-anchor="middle" fill="#1f2933">26. Stored. mftFileId read from the file list for</text>
+<text x="985.0" y="1905" text-anchor="middle" fill="#1f2933">/{externalDocumentId}/</text>
+<line x1="1170" y1="1914" x2="800" y2="1914" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1087" y="1940" width="427" height="17" fill="#fff"/>
+<text x="1300.0" y="1952" text-anchor="middle" fill="#1f2933">27. PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</text>
+<line x1="800" y1="1961" x2="1800" y2="1961" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1262" y="1987" width="76" height="17" fill="#fff"/>
+<text x="1300.0" y="1999" text-anchor="middle" fill="#1f2933">28. 200 OK</text>
+<line x1="1800" y1="2008" x2="800" y2="2008" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="798" y="2052" width="355" height="17" fill="#fff"/>
+<text x="975.0" y="2064" text-anchor="middle" fill="#1f2933">29. Get document list (through CAM): threadId, interactionId</text>
+<line x1="150" y1="2073" x2="1800" y2="2073" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="749" y="2099" width="452" height="17" fill="#fff"/>
+<text x="975.0" y="2111" text-anchor="middle" fill="#1f2933">30. Documents with name, size and status. User confirms the list is complete</text>
+<line x1="1800" y1="2120" x2="150" y2="2120" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1026" y="2206" width="548" height="17" fill="#fff"/>
+<text x="1300.0" y="2218" text-anchor="middle" fill="#1f2933">31. POST /rejected-documents: landingFileId, threadId, interactionId, documentName, reason</text>
+<line x1="800" y1="2227" x2="1800" y2="2227" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="752" y="2253" width="447" height="17" fill="#fff"/>
+<text x="975.0" y="2265" text-anchor="middle" fill="#1f2933">32. File shown as rejected in the document list. User uploads a replacement</text>
+<line x1="1800" y1="2274" x2="150" y2="2274" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="828" y="2360" width="294" height="17" fill="#fff"/>
+<text x="975.0" y="2372" text-anchor="middle" fill="#1f2933">33. Submit (through CAM): threadId, interactionId</text>
+<line x1="150" y1="2381" x2="1800" y2="2381" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="991" y="2407" width="618" height="17" fill="#fff"/>
+<text x="1300.0" y="2419" text-anchor="middle" fill="#1f2933">34. Transfer request (through CAM): for each document externalDocumentId, mftFileId, checksumSha256</text>
+<line x1="1800" y1="2428" x2="800" y2="2428" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="859" y="2454" width="253" height="17" fill="#fff"/>
+<text x="985.0" y="2466" text-anchor="middle" fill="#1f2933">35. Download each document by mftFileId</text>
+<line x1="800" y1="2475" x2="1170" y2="2475" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M800 2501h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="2513" fill="#1f2933">36. Re-hash and compare with</text>
+<text x="836" y="2529" fill="#1f2933">checksumSha256. Send the UUID with</text>
+<text x="836" y="2545" fill="#1f2933">the document</text></svg></div>
+<div class="copyhead"><h3>Step description</h3><button class="copy" data-target="steps-w">Copy table for Word</button></div><div id="steps-w"><div class="tw"><table class="steps"><thead><tr><th>#</th><th>Participants</th><th>Message</th><th>What happens</th></tr></thead><tbody><tr class="grp"><td colspan="4">1. Request one upload URL for n documents</td></tr><tr><td>1</td><td>SDEC Frontend / User Browser to Boomi CAM</td><td>POST /generate_presignedurl, Bearer token, maxFileCount = n, threadId and interactionId if known</td><td>The frontend calls Boomi CAM directly. The SDEC Backend is not involved in this call.</td></tr><tr><td>2</td><td>Boomi CAM</td><td>Validate token (signature, issuer, audience, expiry, scope), schema and rate limit</td><td>Boomi CAM rejects bad calls before they reach the integration layer. The type of token is open (D-35).</td></tr><tr><td>3</td><td>Boomi CAM to Boomi Integration</td><td>Forward request and verified caller</td><td>CAM passes the request to Process 0.</td></tr><tr class="grp"><td colspan="4">Optional: only if threadId or interactionId is not in the request (to be clarified, D-34)</td></tr><tr><td>4</td><td>Boomi Integration to SDEC Backend</td><td>Get upload context</td><td>Process 0 asks the SDEC Backend for the missing IDs. The lookup key is to be agreed.</td></tr><tr><td>5</td><td>SDEC Backend to Boomi Integration</td><td>threadId, interactionId</td><td>If the SDEC Backend does not know the request, Process 0 stops and returns an error. No upload URL is created.</td></tr><tr><td>6</td><td>Boomi Integration</td><td>Process 0: build the MFT payload. Tags = threadId, interactionId. baseSubfolder = threadId/interactionId. maxFileCount = n</td><td>The tags and folder show which thread and interaction every uploaded file belongs to. flowEndpointId and serverPathId come from environment settings.</td></tr><tr><td>7</td><td>Boomi Integration to Boomi MFT</td><td>POST /api/Files/1.0/Upload_Links with ApiKey header</td><td>The MFT API key stays inside the integration layer.</td></tr><tr><td>8</td><td>Boomi MFT to Boomi Integration</td><td>token, id (upload link ID), expiresAt, limits</td><td>The sample response has no URL field, so Process 0 builds the upload URL from the token (D-28).</td></tr><tr><td>9</td><td>Boomi Integration to Boomi CAM</td><td>201 url, expiresAt, limits, threadId, interactionId</td><td>The IDs are returned because the frontend needs them later. The URL is masked in logs.</td></tr><tr><td>10</td><td>Boomi CAM to SDEC Frontend / User Browser</td><td>201 url, expiresAt, limits, threadId, interactionId</td><td>The upload page now has one upload URL for all documents.</td></tr><tr class="grp"><td colspan="4">2. Upload n documents directly to MFT, same URL</td></tr><tr><td>11</td><td>SDEC Frontend / User Browser to Boomi MFT</td><td>Send the file to the upload URL (multipart/form-data). No UUID, no checksum</td><td>The content bypasses CAM, Integration and the SDEC Backend. With JavaScript the page sends the files one after another. Without JavaScript the user submits an HTML form, one file at a time, to the same URL (D-28).</td></tr><tr><td>12</td><td>Boomi MFT</td><td>Landing area: store under /{threadId}/{interactionId}/, assign landing fileId</td><td>The document has landed but has no UUID yet.</td></tr><tr><td>13</td><td>Boomi MFT to SDEC Frontend / User Browser</td><td>Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</td><td>Accepted means the bytes were received. The redirect for plain forms must be confirmed by Boomi (D-28).</td></tr><tr><td>14</td><td>Boomi MFT</td><td>AV scan. Only clean files continue</td><td>A file that is infected, or that could not be scanned, follows the exception frame below.</td></tr><tr class="grp"><td colspan="4">3. After landing: create the checksum, get the UUID from the SDEC Backend, attach it</td></tr><tr><td>15</td><td>Boomi Integration to Boomi MFT</td><td>Poller, every 5 min (POC): list staged files in the landing area</td><td>POC only. In live, the MFT to Event Streams connector replaces the poller (steps 15 to 17).</td></tr><tr><td>16</td><td>Boomi MFT to Boomi Integration</td><td>landing fileId, name, size, subfolderPath with threadId and interactionId</td><td>File details only.</td></tr><tr><td>17</td><td>Boomi Integration to Boomi Event Streams</td><td>Publish file landed event</td><td>One event per clean file.</td></tr><tr><td>18</td><td>Boomi Event Streams to Boomi Integration</td><td>Process 1 consumes the event</td><td>Exclusive topic, so one consumer handles each file. Failed messages are re-tried, then dead-lettered.</td></tr><tr><td>19</td><td>Boomi Integration to Boomi MFT</td><td>Download the file by landing fileId</td><td>With the Boomi MFT connector, a downloaded file changes to Completed and can be purged. Step 25 saves a new copy.</td></tr><tr><td>20</td><td>Boomi MFT to Boomi Integration</td><td>File stream</td><td>Process 1 holds the file in its temporary storage until step 25.</td></tr><tr><td>21</td><td>Boomi Integration</td><td>Compute SHA-256. Count bytes and compare with the MFT file size</td><td>This is the first checksum in the chain. If the byte count differs, the download was incomplete and is re-tried.</td></tr><tr><td>22</td><td>Boomi Integration to SDEC Backend</td><td>Request a UUID: POST /documents with landingFileId, threadId, interactionId, documentName, fileSizeBytes, checksumSha256</td><td>This is how the SDEC Backend learns which document was uploaded.</td></tr><tr><td>23</td><td>SDEC Backend</td><td>Issue externalDocumentId (UUID) for this document. Store it against the thread and interaction, status REGISTERED</td><td>One UUID per document, issued only by SDEC. If Boomi repeats the call with the same landingFileId, the same UUID is returned.</td></tr><tr><td>24</td><td>SDEC Backend to Boomi Integration</td><td>201 externalDocumentId</td><td>Process 1 now has the document and its UUID together.</td></tr><tr><td>25</td><td>Boomi Integration to Boomi MFT</td><td>Attach the UUID: save the file to the documents area, Subfolder Path = externalDocumentId</td><td>The UUID is now part of the stored document. The Boomi MFT connector can set Subfolder Path for each document, so no new MFT feature is needed.</td></tr><tr><td>26</td><td>Boomi MFT to Boomi Integration</td><td>Stored. mftFileId read from the file list for /{externalDocumentId}/</td><td>mftFileId is the primary identifier of the document in MFT from now on. The landing copy is purged under the MFT retention rule.</td></tr><tr><td>27</td><td>Boomi Integration to SDEC Backend</td><td>PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</td><td>The SDEC Backend stores the MFT file ID against its UUID.</td></tr><tr><td>28</td><td>SDEC Backend to Boomi Integration</td><td>200 OK</td><td>Boomi keeps no mapping table. Process 1 logs the UUID and both file IDs for audit.</td></tr><tr><td>29</td><td>SDEC Frontend / User Browser to SDEC Backend</td><td>Get document list (through CAM): threadId, interactionId</td><td>Automatic with JavaScript, a Refresh button without it.</td></tr><tr><td>30</td><td>SDEC Backend to SDEC Frontend / User Browser</td><td>Documents with name, size and status. User confirms the list is complete</td><td>Without JavaScript SDEC cannot know how many files the user meant to upload, so the user confirms before submission.</td></tr><tr class="grp"><td colspan="4">Exception: file infected or not scannable</td></tr><tr><td>31</td><td>Boomi Integration to SDEC Backend</td><td>POST /rejected-documents: landingFileId, threadId, interactionId, documentName, reason</td><td>No content is downloaded, no checksum is created and no UUID is issued.</td></tr><tr><td>32</td><td>SDEC Backend to SDEC Frontend / User Browser</td><td>File shown as rejected in the document list. User uploads a replacement</td><td>The same URL can be used if it is still valid and n has not been reached.</td></tr><tr class="grp"><td colspan="4">4. Submission</td></tr><tr><td>33</td><td>SDEC Frontend / User Browser to SDEC Backend</td><td>Submit (through CAM): threadId, interactionId</td><td>The user submits only when every document is AVAILABLE. This is the Portal to CAM to SDEC Backend route in the high-level diagram (2.1).</td></tr><tr><td>34</td><td>SDEC Backend to Boomi Integration</td><td>Transfer request (through CAM): for each document externalDocumentId, mftFileId, checksumSha256</td><td>The SDEC Backend passes all three values, so Boomi can find each document directly.</td></tr><tr><td>35</td><td>Boomi Integration to Boomi MFT</td><td>Download each document by mftFileId</td><td>The document is read for delivery to NRS and eDMS.</td></tr><tr><td>36</td><td>Boomi Integration</td><td>Re-hash and compare with checksumSha256. Send the UUID with the document</td><td>The UUID goes to NRS and eDMS as document metadata. If the checksum differs, the transfer stops and the SDEC Backend is told.</td></tr></tbody></table></div></div>
 </section>
-<section id="option2"><h2>4. Option 2: send all documents to SDEC (recommended)</h2>
+<section id="option2"><h2>4. Option 2: send all documents to the SDEC Backend (recommended)</h2>
 <p>Scroll the diagram sideways on a small screen, or <a href="assets/sdec-upload-url-option2.png">open the full-size image</a>.</p>
-<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1810 2041" width="1810" height="2041" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, Option 2, all documents sent to SDEC with their status"><rect width="1810" height="2041" fill="#fff"/>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1870 2220" width="1870" height="2220" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, Option 2, all documents sent to SDEC with their status"><rect width="1870" height="2220" fill="#fff"/>
 <defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 1L10 5L0 9z" fill="#333"/></marker><marker id="o" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1L10 5L1 9" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
-<rect x="708" y="18" width="884" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="1150.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
-<line x1="150" y1="116" x2="150" y2="2031" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="50" y="58" width="200" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">User&#x27;s browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">SDEC Portal page</text>
-<line x1="480" y1="116" x2="480" y2="2031" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="380" y="58" width="200" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
-<line x1="820" y1="116" x2="820" y2="2031" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="720" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="820" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="820" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
-<line x1="1110" y1="116" x2="1110" y2="2031" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1010" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1110" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="1110" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, Process 1</text>
-<line x1="1480" y1="116" x2="1480" y2="2031" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1380" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">transient storage, AV scan</text>
-<rect x="24" y="142" width="1762" height="459" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
-<rect x="24" y="619" width="1762" height="252" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 619h288v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="638" font-weight="700" fill="#5c4a1e">2. Upload n documents to the same URL</text>
-<rect x="42" y="661" width="1726" height="192" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 661h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="680" font-weight="700" fill="#27415f">Loop: each document</text>
-<rect x="24" y="889" width="1762" height="890" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 889h455v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="908" font-weight="700" fill="#5c4a1e">3. Read every file, create checksums, send all documents to SDEC</text>
-<rect x="42" y="1261" width="1726" height="192" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1261h161v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1280" font-weight="700" fill="#27415f">Loop: each clean file</text>
-<rect x="24" y="1797" width="1762" height="208" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1797h226v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1816" font-weight="700" fill="#5c4a1e">4. Use the UUID at submission</text>
-<rect x="238" y="190" width="153" height="17" fill="#fff"/>
-<text x="315.0" y="202" text-anchor="middle" fill="#1f2933">1. Open the upload page</text>
-<line x1="150" y1="211" x2="480" y2="211" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="509" y="237" width="282" height="33" fill="#fff"/>
-<text x="650.0" y="249" text-anchor="middle" fill="#1f2933">2. POST /generate_presignedurl, Bearer token,</text>
-<text x="650.0" y="265" text-anchor="middle" fill="#1f2933">sessionId, maxFileCount = n</text>
-<line x1="480" y1="274" x2="820" y2="274" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M820 300h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="856" y="312" fill="#1f2933">3. Validate token, schema and rate limit</text>
-<rect x="845" y="356" width="241" height="17" fill="#fff"/>
-<text x="965.0" y="368" text-anchor="middle" fill="#1f2933">4. Forward request and verified client ID</text>
-<line x1="820" y1="377" x2="1110" y2="377" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1134" y="403" width="322" height="33" fill="#fff"/>
-<text x="1295.0" y="415" text-anchor="middle" fill="#1f2933">5. POST /api/Files/1.0/Upload_Links: baseSubfolder =</text>
-<text x="1295.0" y="431" text-anchor="middle" fill="#1f2933">sessionId, maxFileCount = n</text>
-<line x1="1110" y1="440" x2="1480" y2="440" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1164" y="466" width="263" height="17" fill="#fff"/>
-<text x="1295.0" y="478" text-anchor="middle" fill="#1f2933">6. token, id (upload link ID), expiresAt, limits</text>
-<line x1="1480" y1="487" x2="1110" y2="487" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="629" y="513" width="332" height="17" fill="#fff"/>
-<text x="795.0" y="525" text-anchor="middle" fill="#1f2933">7. 201 url, uploadLinkId, expiresAt, limits (through CAM)</text>
-<line x1="1110" y1="534" x2="480" y2="534" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="204" y="560" width="223" height="17" fill="#fff"/>
-<text x="315.0" y="572" text-anchor="middle" fill="#1f2933">8. Upload page with one upload URL</text>
-<line x1="480" y1="581" x2="150" y2="581" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="580" y="709" width="469" height="17" fill="#fff"/>
-<text x="815.0" y="721" text-anchor="middle" fill="#1f2933">9. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
-<line x1="150" y1="730" x2="1480" y2="730" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1480 756h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1516" y="768" fill="#1f2933">10. Store under /{sessionId}/, assign</text>
-<text x="1516" y="784" fill="#1f2933">fileId, run AV scan</text>
-<rect x="585" y="812" width="460" height="17" fill="#fff"/>
-<text x="815.0" y="824" text-anchor="middle" fill="#1f2933">11. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
-<line x1="1480" y1="833" x2="150" y2="833" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="195" y="937" width="241" height="33" fill="#fff"/>
-<text x="315.0" y="949" text-anchor="middle" fill="#1f2933">12. User selects: I have uploaded all my</text>
-<text x="315.0" y="965" text-anchor="middle" fill="#1f2933">documents</text>
-<line x1="150" y1="974" x2="480" y2="974" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="502" y="1000" width="295" height="33" fill="#fff"/>
-<text x="650.0" y="1012" text-anchor="middle" fill="#1f2933">13. POST /upload-sessions/{sessionId}/complete,</text>
-<text x="650.0" y="1028" text-anchor="middle" fill="#1f2933">Bearer token</text>
-<line x1="480" y1="1037" x2="820" y2="1037" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="902" y="1063" width="126" height="17" fill="#fff"/>
-<text x="965.0" y="1075" text-anchor="middle" fill="#1f2933">14. Forward request</text>
-<line x1="820" y1="1084" x2="1110" y2="1084" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="695" y="1110" width="199" height="17" fill="#fff"/>
-<text x="795.0" y="1122" text-anchor="middle" fill="#1f2933">15. 202 Accepted (through CAM)</text>
-<line x1="1110" y1="1131" x2="480" y2="1131" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1125" y="1157" width="340" height="33" fill="#fff"/>
-<text x="1295.0" y="1169" text-anchor="middle" fill="#1f2933">16. List the files in the landing area and keep those under</text>
-<text x="1295.0" y="1185" text-anchor="middle" fill="#1f2933">/{sessionId}/</text>
-<line x1="1110" y1="1194" x2="1480" y2="1194" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1170" y="1220" width="250" height="17" fill="#fff"/>
-<text x="1295.0" y="1232" text-anchor="middle" fill="#1f2933">17. For each file: fileId, name, size, status</text>
-<line x1="1480" y1="1241" x2="1110" y2="1241" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1205" y="1309" width="180" height="17" fill="#fff"/>
-<text x="1295.0" y="1321" text-anchor="middle" fill="#1f2933">18. Download the file by fileId</text>
-<line x1="1110" y1="1330" x2="1480" y2="1330" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1247" y="1356" width="96" height="17" fill="#fff"/>
-<text x="1295.0" y="1368" text-anchor="middle" fill="#1f2933">19. File stream</text>
-<line x1="1480" y1="1377" x2="1110" y2="1377" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<path d="M1110 1403h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="1415" fill="#1f2933">20. Compute SHA-256. Count bytes</text>
-<text x="1146" y="1431" fill="#1f2933">and compare with the MFT file size</text>
-<rect x="522" y="1477" width="547" height="33" fill="#fff"/>
-<text x="795.0" y="1489" text-anchor="middle" fill="#1f2933">21. PUT /upload-sessions/{sessionId}/documents: every document with mftFileId, name, size,</text>
-<text x="795.0" y="1505" text-anchor="middle" fill="#1f2933">checksumSha256 and status</text>
-<line x1="1110" y1="1514" x2="480" y2="1514" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M480 1540h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="516" y="1552" fill="#1f2933">22. Issue a UUID for each document,</text>
-<text x="516" y="1568" fill="#1f2933">store it with mftFileId and checksum,</text>
-<text x="516" y="1584" fill="#1f2933">and list the documents against the</text>
-<text x="516" y="1600" fill="#1f2933">submission</text>
-<rect x="630" y="1628" width="330" height="17" fill="#fff"/>
-<text x="795.0" y="1640" text-anchor="middle" fill="#1f2933">23. 200 documents[]: mftFileId and externalDocumentId</text>
-<line x1="480" y1="1649" x2="1110" y2="1649" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="241" y="1675" width="148" height="17" fill="#fff"/>
-<text x="315.0" y="1687" text-anchor="middle" fill="#1f2933">24. Refresh status page</text>
-<line x1="150" y1="1696" x2="480" y2="1696" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="175" y="1722" width="280" height="33" fill="#fff"/>
-<text x="315.0" y="1734" text-anchor="middle" fill="#1f2933">25. List of documents: name, size, status. User</text>
-<text x="315.0" y="1750" text-anchor="middle" fill="#1f2933">confirms</text>
-<line x1="480" y1="1759" x2="150" y2="1759" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="542" y="1845" width="506" height="17" fill="#fff"/>
-<text x="795.0" y="1857" text-anchor="middle" fill="#1f2933">26. Transfer request (through CAM): externalDocumentId, mftFileId, checksumSha256</text>
-<line x1="480" y1="1866" x2="1110" y2="1866" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1174" y="1892" width="243" height="17" fill="#fff"/>
-<text x="1295.0" y="1904" text-anchor="middle" fill="#1f2933">27. Download the document by mftFileId</text>
-<line x1="1110" y1="1913" x2="1480" y2="1913" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1110 1939h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="1951" fill="#1f2933">28. Re-hash and compare with</text>
-<text x="1146" y="1967" fill="#1f2933">checksumSha256. Send the UUID with</text>
-<text x="1146" y="1983" fill="#1f2933">the document</text></svg></div>
-<div class="copyhead"><h3>Step description</h3><button class="copy" data-target="steps2-w">Copy table for Word</button></div><div id="steps2-w"><div class="tw"><table class="steps"><thead><tr><th>#</th><th>Participants</th><th>Message</th><th>What happens</th></tr></thead><tbody><tr class="grp"><td colspan="4">1. Request one upload URL for n documents</td></tr><tr><td>1</td><td>User&#x27;s browser to SDEC Backend</td><td>Open the upload page</td><td>The same with and without JavaScript.</td></tr><tr><td>2</td><td>SDEC Backend to Boomi CAM</td><td>POST /generate_presignedurl, Bearer token, sessionId, maxFileCount = n</td><td>The same call as in Option 1. sessionId is SDEC&#x27;s own session ID, passed through unchanged.</td></tr><tr><td>3</td><td>Boomi CAM</td><td>Validate token, schema and rate limit</td><td>The same checks as in Option 1.</td></tr><tr><td>4</td><td>Boomi CAM to Boomi Integration</td><td>Forward request and verified client ID</td><td>CAM passes the request to Process 0.</td></tr><tr><td>5</td><td>Boomi Integration to Boomi MFT</td><td>POST /api/Files/1.0/Upload_Links: baseSubfolder = sessionId, maxFileCount = n</td><td>The folder keeps all files of one upload together.</td></tr><tr><td>6</td><td>Boomi MFT to Boomi Integration</td><td>token, id (upload link ID), expiresAt, limits</td><td>Process 0 builds the upload URL from the token (D-28).</td></tr><tr><td>7</td><td>Boomi Integration to SDEC Backend</td><td>201 url, uploadLinkId, expiresAt, limits (through CAM)</td><td>The URL is masked in logs.</td></tr><tr><td>8</td><td>SDEC Backend to User&#x27;s browser</td><td>Upload page with one upload URL</td><td>No access token or API key reaches the browser.</td></tr><tr class="grp"><td colspan="4">2. Upload n documents to the same URL</td></tr><tr><td>9</td><td>User&#x27;s browser to Boomi MFT</td><td>Send the file to the upload URL (multipart/form-data). No UUID, no checksum</td><td>The content bypasses SDEC, CAM and Integration.</td></tr><tr><td>10</td><td>Boomi MFT</td><td>Store under /{sessionId}/, assign fileId, run AV scan</td><td>fileId is the primary identifier of the document in MFT, from landing to submission.</td></tr><tr><td>11</td><td>Boomi MFT to User&#x27;s browser</td><td>Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</td><td>The redirect for plain forms must be confirmed by Boomi (D-28).</td></tr><tr class="grp"><td colspan="4">3. Read every file, create checksums, send all documents to SDEC</td></tr><tr><td>12</td><td>User&#x27;s browser to SDEC Backend</td><td>User selects: I have uploaded all my documents</td><td>A button in a plain form, so it works without JavaScript. This is the only reliable sign that the upload is complete, because MFT accepts up to n files but does not know how many the user has.</td></tr><tr><td>13</td><td>SDEC Backend to Boomi CAM</td><td>POST /upload-sessions/{sessionId}/complete, Bearer token</td><td>SDEC tells Boomi to process this upload. No poller is needed.</td></tr><tr><td>14</td><td>Boomi CAM to Boomi Integration</td><td>Forward request</td><td>CAM validates the token and passes the request to Process 1.</td></tr><tr><td>15</td><td>Boomi Integration to SDEC Backend</td><td>202 Accepted (through CAM)</td><td>Processing continues in the background, because large files take time to read.</td></tr><tr><td>16</td><td>Boomi Integration to Boomi MFT</td><td>List the files in the landing area and keep those under /{sessionId}/</td><td>Files still being scanned are listed again until their scan ends or the agreed time limit is reached.</td></tr><tr><td>17</td><td>Boomi MFT to Boomi Integration</td><td>For each file: fileId, name, size, status</td><td>File details only.</td></tr><tr><td>18</td><td>Boomi Integration to Boomi MFT</td><td>Download the file by fileId</td><td>Infected files are never downloaded.</td></tr><tr><td>19</td><td>Boomi MFT to Boomi Integration</td><td>File stream</td><td>With the Boomi MFT connector, the file changes to Completed and can be purged. Retention must keep it until submission (D-31).</td></tr><tr><td>20</td><td>Boomi Integration</td><td>Compute SHA-256. Count bytes and compare with the MFT file size</td><td>The first checksum in the chain.</td></tr><tr><td>21</td><td>Boomi Integration to SDEC Backend</td><td>PUT /upload-sessions/{sessionId}/documents: every document with mftFileId, name, size, checksumSha256 and status</td><td>One call with the complete list. Status is AVAILABLE, QUARANTINED, FAILED or PENDING. If a PENDING file finishes later, Boomi sends the complete list again.</td></tr><tr><td>22</td><td>SDEC Backend</td><td>Issue a UUID for each document, store it with mftFileId and checksum, and list the documents against the submission</td><td>The UUID is attached to the document in the SDEC record. A document that already has a UUID keeps it when the list is sent again.</td></tr><tr><td>23</td><td>SDEC Backend to Boomi Integration</td><td>200 documents[]: mftFileId and externalDocumentId</td><td>Boomi logs the UUIDs for audit and keeps no mapping table.</td></tr><tr><td>24</td><td>User&#x27;s browser to SDEC Backend</td><td>Refresh status page</td><td>Automatic with JavaScript, a Refresh button without it.</td></tr><tr><td>25</td><td>SDEC Backend to User&#x27;s browser</td><td>List of documents: name, size, status. User confirms</td><td>A rejected file can be replaced, and the user then selects the button in step 12 again.</td></tr><tr class="grp"><td colspan="4">4. Use the UUID at submission</td></tr><tr><td>26</td><td>SDEC Backend to Boomi Integration</td><td>Transfer request (through CAM): externalDocumentId, mftFileId, checksumSha256</td><td>SDEC passes all three values, so Boomi can find the document directly.</td></tr><tr><td>27</td><td>Boomi Integration to Boomi MFT</td><td>Download the document by mftFileId</td><td>The document is read for delivery to NRS and eDMS.</td></tr><tr><td>28</td><td>Boomi Integration</td><td>Re-hash and compare with checksumSha256. Send the UUID with the document</td><td>The UUID goes to NRS and eDMS as document metadata.</td></tr></tbody></table></div></div>
+<rect x="370" y="18" width="930" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="835.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
+<line x1="150" y1="116" x2="150" y2="2210" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="32" y="58" width="236" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Frontend / User Browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">upload page</text>
+<line x1="500" y1="116" x2="500" y2="2210" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="382" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="500" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="500" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
+<line x1="800" y1="116" x2="800" y2="2210" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="682" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="800" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="800" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, Process 1</text>
+<line x1="1170" y1="116" x2="1170" y2="2210" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1052" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1170" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1170" y="102" text-anchor="middle" font-size="12" fill="#3b4754">transient storage, AV scan</text>
+<line x1="1540" y1="116" x2="1540" y2="2210" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1422" y="58" width="236" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="1540" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="1540" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
+<rect x="24" y="142" width="1822" height="670" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
+<rect x="42" y="366" width="1786" height="136" fill="none" stroke="#82b366" stroke-width="1.3"/><path d="M42 366h550v16l-10 12H42z" fill="#e2f0d9" stroke="#82b366"/><text x="52" y="385" font-weight="700" fill="#2f5a1c">Optional: only if threadId or interactionId is not in the request (to be clarified, D-34)</text>
+<rect x="24" y="830" width="1822" height="268" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 830h350v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="849" font-weight="700" fill="#5c4a1e">2. Upload n documents directly to MFT, same URL</text>
+<rect x="42" y="872" width="1786" height="208" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 872h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="891" font-weight="700" fill="#27415f">Loop: each document</text>
+<rect x="24" y="1116" width="1822" height="795" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1116h539v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1135" font-weight="700" fill="#5c4a1e">3. Read every file, create checksums, send all documents to the SDEC Backend</text>
+<rect x="42" y="1425" width="1786" height="192" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1425h161v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1444" font-weight="700" fill="#27415f">Loop: each clean file</text>
+<rect x="24" y="1929" width="1822" height="255" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1929h120v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1948" font-weight="700" fill="#5c4a1e">4. Submission</text>
+<rect x="166" y="190" width="318" height="33" fill="#fff"/>
+<text x="325.0" y="202" text-anchor="middle" fill="#1f2933">1. POST /generate_presignedurl, Bearer token,</text>
+<text x="325.0" y="218" text-anchor="middle" fill="#1f2933">maxFileCount = n, threadId and interactionId if known</text>
+<line x1="150" y1="227" x2="500" y2="227" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M500 253h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="536" y="265" fill="#1f2933">2. Validate token (signature, issuer,</text>
+<text x="536" y="281" fill="#1f2933">audience, expiry, scope), schema and</text>
+<text x="536" y="297" fill="#1f2933">rate limit</text>
+<rect x="538" y="325" width="225" height="17" fill="#fff"/>
+<text x="650.0" y="337" text-anchor="middle" fill="#1f2933">3. Forward request and verified caller</text>
+<line x1="500" y1="346" x2="800" y2="346" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1103" y="414" width="134" height="17" fill="#fff"/>
+<text x="1170.0" y="426" text-anchor="middle" fill="#1f2933">4. Get upload context</text>
+<line x1="800" y1="435" x2="1540" y2="435" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1095" y="461" width="150" height="17" fill="#fff"/>
+<text x="1170.0" y="473" text-anchor="middle" fill="#1f2933">5. threadId, interactionId</text>
+<line x1="1540" y1="482" x2="800" y2="482" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 526h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="538" fill="#1f2933">6. Process 0: build the MFT payload.</text>
+<text x="836" y="554" fill="#1f2933">Tags = threadId, interactionId.</text>
+<text x="836" y="570" fill="#1f2933">baseSubfolder = threadId/interactionId.</text>
+<text x="836" y="586" fill="#1f2933">maxFileCount = n</text>
+<rect x="818" y="614" width="334" height="17" fill="#fff"/>
+<text x="985.0" y="626" text-anchor="middle" fill="#1f2933">7. POST /api/Files/1.0/Upload_Links with ApiKey header</text>
+<line x1="800" y1="635" x2="1170" y2="635" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="854" y="661" width="263" height="17" fill="#fff"/>
+<text x="985.0" y="673" text-anchor="middle" fill="#1f2933">8. token, id (upload link ID), expiresAt, limits</text>
+<line x1="1170" y1="682" x2="800" y2="682" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="539" y="708" width="221" height="33" fill="#fff"/>
+<text x="650.0" y="720" text-anchor="middle" fill="#1f2933">9. 201 url, expiresAt, limits, threadId,</text>
+<text x="650.0" y="736" text-anchor="middle" fill="#1f2933">interactionId</text>
+<line x1="800" y1="745" x2="500" y2="745" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="174" y="771" width="303" height="17" fill="#fff"/>
+<text x="325.0" y="783" text-anchor="middle" fill="#1f2933">10. 201 url, expiresAt, limits, threadId, interactionId</text>
+<line x1="500" y1="792" x2="150" y2="792" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="422" y="920" width="475" height="17" fill="#fff"/>
+<text x="660.0" y="932" text-anchor="middle" fill="#1f2933">11. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
+<line x1="150" y1="941" x2="1170" y2="941" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1170 967h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1206" y="979" fill="#1f2933">12. Store under</text>
+<text x="1206" y="995" fill="#1f2933">/{threadId}/{interactionId}/, assign fileId,</text>
+<text x="1206" y="1011" fill="#1f2933">run AV scan</text>
+<rect x="430" y="1039" width="461" height="17" fill="#fff"/>
+<text x="660.0" y="1051" text-anchor="middle" fill="#1f2933">13. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
+<line x1="1170" y1="1060" x2="150" y2="1060" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="171" y="1164" width="308" height="33" fill="#fff"/>
+<text x="325.0" y="1176" text-anchor="middle" fill="#1f2933">14. User selects I have uploaded all my documents:</text>
+<text x="325.0" y="1192" text-anchor="middle" fill="#1f2933">POST /upload_complete, threadId, interactionId</text>
+<line x1="150" y1="1201" x2="500" y2="1201" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="587" y="1227" width="126" height="17" fill="#fff"/>
+<text x="650.0" y="1239" text-anchor="middle" fill="#1f2933">15. Forward request</text>
+<line x1="500" y1="1248" x2="800" y2="1248" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="375" y="1274" width="199" height="17" fill="#fff"/>
+<text x="475.0" y="1286" text-anchor="middle" fill="#1f2933">16. 202 Accepted (through CAM)</text>
+<line x1="800" y1="1295" x2="150" y2="1295" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="881" y="1321" width="208" height="33" fill="#fff"/>
+<text x="985.0" y="1333" text-anchor="middle" fill="#1f2933">17. List files and keep those under</text>
+<text x="985.0" y="1349" text-anchor="middle" fill="#1f2933">/{threadId}/{interactionId}/</text>
+<line x1="800" y1="1358" x2="1170" y2="1358" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="860" y="1384" width="250" height="17" fill="#fff"/>
+<text x="985.0" y="1396" text-anchor="middle" fill="#1f2933">18. For each file: fileId, name, size, status</text>
+<line x1="1170" y1="1405" x2="800" y2="1405" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="895" y="1473" width="180" height="17" fill="#fff"/>
+<text x="985.0" y="1485" text-anchor="middle" fill="#1f2933">19. Download the file by fileId</text>
+<line x1="800" y1="1494" x2="1170" y2="1494" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="937" y="1520" width="96" height="17" fill="#fff"/>
+<text x="985.0" y="1532" text-anchor="middle" fill="#1f2933">20. File stream</text>
+<line x1="1170" y1="1541" x2="800" y2="1541" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 1567h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="1579" fill="#1f2933">21. Compute SHA-256. Count bytes</text>
+<text x="836" y="1595" fill="#1f2933">and compare with the MFT file size</text>
+<rect x="849" y="1641" width="642" height="33" fill="#fff"/>
+<text x="1170.0" y="1653" text-anchor="middle" fill="#1f2933">22. PUT /threads/{threadId}/interactions/{interactionId}/documents: every document with mftFileId, name, size,</text>
+<text x="1170.0" y="1669" text-anchor="middle" fill="#1f2933">checksumSha256 and status</text>
+<line x1="800" y1="1678" x2="1540" y2="1678" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1540 1704h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1576" y="1716" fill="#1f2933">23. Issue a UUID for each document,</text>
+<text x="1576" y="1732" fill="#1f2933">store it with mftFileId and checksum, list</text>
+<text x="1576" y="1748" fill="#1f2933">the documents against the submission</text>
+<rect x="1005" y="1776" width="330" height="17" fill="#fff"/>
+<text x="1170.0" y="1788" text-anchor="middle" fill="#1f2933">24. 200 documents[]: mftFileId and externalDocumentId</text>
+<line x1="1540" y1="1797" x2="800" y2="1797" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="668" y="1823" width="355" height="17" fill="#fff"/>
+<text x="845.0" y="1835" text-anchor="middle" fill="#1f2933">25. Get document list (through CAM): threadId, interactionId</text>
+<line x1="150" y1="1844" x2="1540" y2="1844" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="674" y="1870" width="342" height="17" fill="#fff"/>
+<text x="845.0" y="1882" text-anchor="middle" fill="#1f2933">26. Documents with name, size and status. User confirms</text>
+<line x1="1540" y1="1891" x2="150" y2="1891" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="698" y="1977" width="294" height="17" fill="#fff"/>
+<text x="845.0" y="1989" text-anchor="middle" fill="#1f2933">27. Submit (through CAM): threadId, interactionId</text>
+<line x1="150" y1="1998" x2="1540" y2="1998" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="861" y="2024" width="618" height="17" fill="#fff"/>
+<text x="1170.0" y="2036" text-anchor="middle" fill="#1f2933">28. Transfer request (through CAM): for each document externalDocumentId, mftFileId, checksumSha256</text>
+<line x1="1540" y1="2045" x2="800" y2="2045" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="859" y="2071" width="253" height="17" fill="#fff"/>
+<text x="985.0" y="2083" text-anchor="middle" fill="#1f2933">29. Download each document by mftFileId</text>
+<line x1="800" y1="2092" x2="1170" y2="2092" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M800 2118h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="2130" fill="#1f2933">30. Re-hash and compare with</text>
+<text x="836" y="2146" fill="#1f2933">checksumSha256. Send the UUID with</text>
+<text x="836" y="2162" fill="#1f2933">the document</text></svg></div>
+<div class="copyhead"><h3>Step description</h3><button class="copy" data-target="steps2-w">Copy table for Word</button></div><div id="steps2-w"><div class="tw"><table class="steps"><thead><tr><th>#</th><th>Participants</th><th>Message</th><th>What happens</th></tr></thead><tbody><tr class="grp"><td colspan="4">1. Request one upload URL for n documents</td></tr><tr><td>1</td><td>SDEC Frontend / User Browser to Boomi CAM</td><td>POST /generate_presignedurl, Bearer token, maxFileCount = n, threadId and interactionId if known</td><td>The frontend calls Boomi CAM directly. The SDEC Backend is not involved in this call.</td></tr><tr><td>2</td><td>Boomi CAM</td><td>Validate token (signature, issuer, audience, expiry, scope), schema and rate limit</td><td>Boomi CAM rejects bad calls before they reach the integration layer. The type of token is open (D-35).</td></tr><tr><td>3</td><td>Boomi CAM to Boomi Integration</td><td>Forward request and verified caller</td><td>CAM passes the request to Process 0.</td></tr><tr class="grp"><td colspan="4">Optional: only if threadId or interactionId is not in the request (to be clarified, D-34)</td></tr><tr><td>4</td><td>Boomi Integration to SDEC Backend</td><td>Get upload context</td><td>Process 0 asks the SDEC Backend for the missing IDs. The lookup key is to be agreed.</td></tr><tr><td>5</td><td>SDEC Backend to Boomi Integration</td><td>threadId, interactionId</td><td>If the SDEC Backend does not know the request, Process 0 stops and returns an error. No upload URL is created.</td></tr><tr><td>6</td><td>Boomi Integration</td><td>Process 0: build the MFT payload. Tags = threadId, interactionId. baseSubfolder = threadId/interactionId. maxFileCount = n</td><td>The tags and folder show which thread and interaction every uploaded file belongs to. flowEndpointId and serverPathId come from environment settings.</td></tr><tr><td>7</td><td>Boomi Integration to Boomi MFT</td><td>POST /api/Files/1.0/Upload_Links with ApiKey header</td><td>The MFT API key stays inside the integration layer.</td></tr><tr><td>8</td><td>Boomi MFT to Boomi Integration</td><td>token, id (upload link ID), expiresAt, limits</td><td>The sample response has no URL field, so Process 0 builds the upload URL from the token (D-28).</td></tr><tr><td>9</td><td>Boomi Integration to Boomi CAM</td><td>201 url, expiresAt, limits, threadId, interactionId</td><td>The IDs are returned because the frontend needs them later. The URL is masked in logs.</td></tr><tr><td>10</td><td>Boomi CAM to SDEC Frontend / User Browser</td><td>201 url, expiresAt, limits, threadId, interactionId</td><td>The upload page now has one upload URL for all documents.</td></tr><tr class="grp"><td colspan="4">2. Upload n documents directly to MFT, same URL</td></tr><tr><td>11</td><td>SDEC Frontend / User Browser to Boomi MFT</td><td>Send the file to the upload URL (multipart/form-data). No UUID, no checksum</td><td>The content bypasses CAM, Integration and the SDEC Backend. With JavaScript the page sends the files one after another. Without JavaScript the user submits an HTML form, one file at a time, to the same URL (D-28).</td></tr><tr><td>12</td><td>Boomi MFT</td><td>Store under /{threadId}/{interactionId}/, assign fileId, run AV scan</td><td>fileId is the primary identifier of the document in MFT, from landing to submission.</td></tr><tr><td>13</td><td>Boomi MFT to SDEC Frontend / User Browser</td><td>Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</td><td>Accepted means the bytes were received. The redirect for plain forms must be confirmed by Boomi (D-28).</td></tr><tr class="grp"><td colspan="4">3. Read every file, create checksums, send all documents to the SDEC Backend</td></tr><tr><td>14</td><td>SDEC Frontend / User Browser to Boomi CAM</td><td>User selects I have uploaded all my documents: POST /upload_complete, threadId, interactionId</td><td>This is the only reliable sign that the upload is complete, because MFT accepts up to n files but does not know how many the user has. No poller is needed.</td></tr><tr><td>15</td><td>Boomi CAM to Boomi Integration</td><td>Forward request</td><td>CAM validates the token and passes the request to Process 1.</td></tr><tr><td>16</td><td>Boomi Integration to SDEC Frontend / User Browser</td><td>202 Accepted (through CAM)</td><td>Processing continues in the background, because large files take time to read.</td></tr><tr><td>17</td><td>Boomi Integration to Boomi MFT</td><td>List files and keep those under /{threadId}/{interactionId}/</td><td>Files still being scanned are listed again until their scan ends or the agreed time limit is reached.</td></tr><tr><td>18</td><td>Boomi MFT to Boomi Integration</td><td>For each file: fileId, name, size, status</td><td>File details only.</td></tr><tr><td>19</td><td>Boomi Integration to Boomi MFT</td><td>Download the file by fileId</td><td>Infected files are never downloaded.</td></tr><tr><td>20</td><td>Boomi MFT to Boomi Integration</td><td>File stream</td><td>With the Boomi MFT connector, the file changes to Completed and can be purged. Retention must keep it until submission (D-31).</td></tr><tr><td>21</td><td>Boomi Integration</td><td>Compute SHA-256. Count bytes and compare with the MFT file size</td><td>The first checksum in the chain.</td></tr><tr><td>22</td><td>Boomi Integration to SDEC Backend</td><td>PUT /threads/{threadId}/interactions/{interactionId}/documents: every document with mftFileId, name, size, checksumSha256 and status</td><td>One call with the complete list. Status is AVAILABLE, QUARANTINED, FAILED or PENDING. If a PENDING file finishes later, Boomi sends the complete list again.</td></tr><tr><td>23</td><td>SDEC Backend</td><td>Issue a UUID for each document, store it with mftFileId and checksum, list the documents against the submission</td><td>The UUID is attached to the document in the SDEC record. A document that already has a UUID keeps it when the list is sent again.</td></tr><tr><td>24</td><td>SDEC Backend to Boomi Integration</td><td>200 documents[]: mftFileId and externalDocumentId</td><td>Boomi logs the UUIDs for audit and keeps no mapping table.</td></tr><tr><td>25</td><td>SDEC Frontend / User Browser to SDEC Backend</td><td>Get document list (through CAM): threadId, interactionId</td><td>Automatic with JavaScript, a Refresh button without it.</td></tr><tr><td>26</td><td>SDEC Backend to SDEC Frontend / User Browser</td><td>Documents with name, size and status. User confirms</td><td>A rejected file can be replaced, and the user then selects the button in step 14 again.</td></tr><tr class="grp"><td colspan="4">4. Submission</td></tr><tr><td>27</td><td>SDEC Frontend / User Browser to SDEC Backend</td><td>Submit (through CAM): threadId, interactionId</td><td>The user submits only when every document is AVAILABLE. This is the Portal to CAM to SDEC Backend route in the high-level diagram (2.1).</td></tr><tr><td>28</td><td>SDEC Backend to Boomi Integration</td><td>Transfer request (through CAM): for each document externalDocumentId, mftFileId, checksumSha256</td><td>The SDEC Backend passes all three values, so Boomi can find each document directly.</td></tr><tr><td>29</td><td>Boomi Integration to Boomi MFT</td><td>Download each document by mftFileId</td><td>The document is read for delivery to NRS and eDMS.</td></tr><tr><td>30</td><td>Boomi Integration</td><td>Re-hash and compare with checksumSha256. Send the UUID with the document</td><td>The UUID goes to NRS and eDMS as document metadata. If the checksum differs, the transfer stops and the SDEC Backend is told.</td></tr></tbody></table></div></div>
 </section>
 <section id="ids"><h2>5. UUID and other identifiers</h2>
-<div class="copyhead"><h3>Identifiers</h3><button class="copy" data-target="ids-w">Copy table for Word</button></div><div id="ids-w"><div class="tw"><table class="cards"><thead><tr><th>Identifier</th><th>Issued by</th><th>When</th><th>What it identifies</th><th>Where it is kept</th></tr></thead><tbody><tr><td><code>externalDocumentId</code></td><td>SDEC Backend</td><td>After landing (Option 1 step 24, Option 2 step 22)</td><td>One document. This is the SDEC UUID</td><td>SDEC Backend; transfer requests; metadata sent to NRS and eDMS. In Option 1 also the MFT folder name</td></tr><tr><td><code>mftFileId</code></td><td>Boomi MFT</td><td>Option 1: when the document is saved under its UUID (step 27). Option 2: when the file lands (step 10)</td><td>The primary identifier of the document in MFT</td><td>MFT and SDEC Backend</td></tr><tr><td><code>landingFileId</code></td><td>Boomi MFT</td><td>Option 1 only: when the browser upload lands (step 12)</td><td>The first, temporary copy</td><td>Used only until step 28, then kept in logs</td></tr><tr><td><code>sessionId</code></td><td>SDEC</td><td>Before this flow starts</td><td>Whose upload a landed file belongs to. Passed through unchanged; how SDEC creates it is out of scope</td><td>MFT landing folder name</td></tr></tbody></table></div></div>
+<div class="copyhead"><h3>Identifiers</h3><button class="copy" data-target="ids-w">Copy table for Word</button></div><div id="ids-w"><div class="tw"><table class="cards"><thead><tr><th>Identifier</th><th>Issued by</th><th>When</th><th>What it identifies</th><th>Where it is kept</th></tr></thead><tbody><tr><td><code>externalDocumentId</code></td><td>SDEC Backend</td><td>After landing (Option 1 step 23, Option 2 step 23)</td><td>One document. This is the SDEC UUID</td><td>SDEC Backend; transfer requests; metadata sent to NRS and eDMS. In Option 1 also the MFT folder name</td></tr><tr><td><code>mftFileId</code></td><td>Boomi MFT</td><td>Option 1: when the document is saved under its UUID (step 26). Option 2: when the file lands (step 12)</td><td>The primary identifier of the document in MFT</td><td>MFT and SDEC Backend</td></tr><tr><td><code>landingFileId</code></td><td>Boomi MFT</td><td>Option 1 only: when the browser upload lands (step 12)</td><td>The first, temporary copy</td><td>Used only until step 27, then kept in logs</td></tr><tr><td><code>threadId</code><br><code>interactionId</code></td><td>SDEC</td><td>Before the upload. Sent by the frontend, or fetched from the SDEC Backend (D-34)</td><td>Which thread and interaction an upload belongs to</td><td>SDEC Backend; tags on the upload URL; MFT folder name</td></tr></tbody></table></div></div>
 <h3>What SDEC stores for one upload of three documents (sample data)</h3>
 <div class="tw"><table class="cards"><thead><tr><th>externalDocumentId</th><th>Name</th><th>Bytes</th><th>checksumSha256</th><th>mftFileId</th><th>Status</th></tr></thead><tbody><tr><td>0d7f7c52-...</td><td>accounts.pdf</td><td>482113</td><td>uU0nuZNN...</td><td>MFT-9101</td><td>AVAILABLE</td></tr><tr><td>8a1de7ce-...</td><td>invoice.pdf</td><td>91020</td><td>20BnzsYs...</td><td>MFT-9102</td><td>AVAILABLE</td></tr><tr><td>c3b2f6aa-...</td><td>letter.docx</td><td>30244</td><td>n4bQgYhM...</td><td>waiting</td><td>REGISTERED</td></tr></tbody></table></div>
 <h3>Rules</h3><ul>
@@ -339,9 +355,9 @@ ol li,ul li{margin-bottom:4px}.note{color:var(--muted);font-size:13px}
 <li>Branch 3: MFT connector List on the documents area to read the <code>mftFileId</code>, then PUT /documents/{externalDocumentId}.</li></ol>
 <h3>Process outline, Option 2</h3><ol>
 <li>Start: API request from CAM. Return 202, then continue in the background.</li>
-<li>MFT connector List on the flow endpoint. Keep the files whose folder is the <code>sessionId</code>. Include status Completed, because files read in an earlier run are no longer Staged.</li>
+<li>MFT connector List on the flow endpoint. Keep the files in the folder for this <code>threadId</code> and <code>interactionId</code>. Include status Completed, because files read in an earlier run are no longer Staged.</li>
 <li>For each clean file, in a sub-process: MFT connector Get with the file ID, then the checksum script and the byte count check.</li>
-<li>Combine the results into one list and send PUT /upload-sessions/{sessionId}/documents.</li></ol>
+<li>Combine the results into one list and send the PUT call in section 8.7.</li></ol>
 <h3>Checksum script (Groovy), both options</h3><pre>import java.security.MessageDigest
 import com.boomi.execution.ExecutionUtil
 
@@ -369,7 +385,7 @@ dataContext.storeStream(new ByteArrayInputStream(&quot;{}&quot;.getBytes(&quot;U
 <li>Option 1: the documents area needs its own flow, so that saved documents do not trigger Process 1 again.</li>
 <li>Files above the AV scan limit (about 250 MB, G-15) cannot be released as clean. This limits the POC more than the upload URL does.</li></ul></section>
 <section id="nojs"><h2>7. With and without JavaScript</h2>
-<div class="copyhead"><h3>Comparison</h3><button class="copy" data-target="nojst-w">Copy table for Word</button></div><div id="nojst-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>With JavaScript</th><th>Without JavaScript</th></tr></thead><tbody><tr><td>How files are sent</td><td>Script sends the files one after another to the same URL</td><td>HTML form, one file per submit, same URL each time</td></tr><tr><td>When the UUID is issued</td><td>After landing</td><td>After landing</td></tr><tr><td>When the checksum is created</td><td>After landing</td><td>After landing</td></tr><tr><td>After each file</td><td>Page updates in place</td><td>MFT must redirect the browser back to SDEC, otherwise the user sees a raw API response</td></tr><tr><td>Maximum file size</td><td>The published API supports chunked upload for large files. Confirm that it also works with an upload URL</td><td>A form sends the file in one request. Boomi documents a 2 GB limit for single-request uploads</td></tr><tr><td>How completeness is checked</td><td>SDEC can compare the number of files sent with the number registered</td><td>User confirms the list</td></tr></tbody></table></div></div>
+<div class="copyhead"><h3>Comparison</h3><button class="copy" data-target="nojst-w">Copy table for Word</button></div><div id="nojst-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>With JavaScript</th><th>Without JavaScript</th></tr></thead><tbody><tr><td>Who calls Boomi CAM</td><td>The page script or the server side of the SDEC Frontend (D-35)</td><td>The server side of the SDEC Frontend, because a plain form cannot send a Bearer token</td></tr><tr><td>How files are sent</td><td>Script sends the files one after another to the same URL</td><td>HTML form, one file per submit, same URL each time</td></tr><tr><td>When the UUID is issued</td><td>After landing</td><td>After landing</td></tr><tr><td>When the checksum is created</td><td>After landing</td><td>After landing</td></tr><tr><td>After each file</td><td>Page updates in place</td><td>MFT must redirect the browser back to SDEC, otherwise the user sees a raw API response</td></tr><tr><td>Maximum file size</td><td>The published API supports chunked upload for large files. Confirm that it also works with an upload URL</td><td>A form sends the file in one request. Boomi documents a 2 GB limit for single-request uploads</td></tr><tr><td>How completeness is checked</td><td>SDEC can compare the number of files sent with the number registered</td><td>User confirms the list</td></tr></tbody></table></div></div>
 <h3>Form for the page without JavaScript (subject to Q1 and Q2)</h3>
 <pre>&lt;form action=&quot;{upload URL}&quot; method=&quot;post&quot; enctype=&quot;multipart/form-data&quot;&gt;
   &lt;label for=&quot;file&quot;&gt;Select a document&lt;/label&gt;
@@ -379,10 +395,11 @@ dataContext.storeStream(new ByteArrayInputStream(&quot;{}&quot;.getBytes(&quot;U
 &lt;form action=&quot;{SDEC page}&quot; method=&quot;post&quot;&gt;
   &lt;button type=&quot;submit&quot;&gt;I have uploaded all my documents&lt;/button&gt;
 &lt;/form&gt;</pre>
-<p><b>Fallback if Boomi cannot support this:</b> the form posts to the SDEC Backend, which passes the file on to MFT using the same upload URL. File content would then go through SDEC, which needs a change to assumption A-03 and more capacity. The steps after landing do not change.</p></section>
+<p><b>Fallback if Boomi cannot support this:</b> the form posts to the server side of the SDEC Frontend, which passes the file on to MFT using the same upload URL. File content would then go through SDEC, which needs more capacity there. The steps after landing do not change.</p></section>
 <section id="contract"><h2>8. Contracts</h2>
-<h3>8.1 Upload URL: SDEC Backend to Boomi CAM (both options)</h3>
+<h3>8.1 Upload URL: SDEC Frontend to Boomi CAM (both options)</h3>
 <p>Scope <code>file-transfer.upload.request</code>. This keeps the existing path and changes the body of SDEC-MFT-API-01.</p>
+<p><code>threadId</code> and <code>interactionId</code> are optional until D-34 is decided. The response always returns them.</p>
 <pre>POST /generate_presignedurl
 Authorization: Bearer &lt;access token&gt;
 X-Correlation-ID: 3f3c1c1e-7c57-4c0f-9a39-6f0b8f0e2d10
@@ -390,14 +407,16 @@ Content-Type: application/json
 
 {
   &quot;sourceSystem&quot;: &quot;SDEC&quot;,
-  &quot;sessionId&quot;: &quot;SESSION-001&quot;,
+  &quot;threadId&quot;: &quot;THREAD-001&quot;,
+  &quot;interactionId&quot;: &quot;INT-001&quot;,
   &quot;maxFileCount&quot;: 5
 }</pre><pre>201 Created
 Cache-Control: no-store
 
 {
   &quot;correlationId&quot;: &quot;3f3c1c1e-7c57-4c0f-9a39-6f0b8f0e2d10&quot;,
-  &quot;sessionId&quot;: &quot;SESSION-001&quot;,
+  &quot;threadId&quot;: &quot;THREAD-001&quot;,
+  &quot;interactionId&quot;: &quot;INT-001&quot;,
   &quot;uploadLinkId&quot;: &quot;11111111-2222-4333-8444-555555555555&quot;,
   &quot;method&quot;: &quot;POST&quot;,
   &quot;url&quot;: &quot;https://{mft-host}/...&lt;token&gt;&quot;,
@@ -410,7 +429,12 @@ Cache-Control: no-store
 <li>The response has one URL for all documents. Before, it had one entry per file.</li>
 <li>Document ID, name, size, type and <code>checksumSha256</code> are no longer sent. They are known only after landing.</li>
 <li>SDEC checks file name and type when it registers the document.</li></ul>
-<h3>8.2 Upload_Links: Process 0 to Boomi MFT (both options)</h3>
+<h3>8.2 Thread and interaction IDs: Process 0 to the SDEC Backend (both options, only if needed)</h3>
+<pre>GET {SDEC Backend}/upload-context?reference=&lt;to be agreed&gt;
+
+200 OK
+{ &quot;threadId&quot;: &quot;THREAD-001&quot;, &quot;interactionId&quot;: &quot;INT-001&quot; }</pre><p>The lookup key <code>reference</code> is a placeholder until D-34 is decided.</p>
+<h3>8.3 Upload_Links: Process 0 to Boomi MFT (both options)</h3>
 <p>Taken from the sample that Boomi sent on 15 December 2026. The sample shows no <code>ApiKey</code> header, but its response says the link was issued by an API key, so the header is included here.</p>
 <pre>POST https://{mft-host}/api/Files/1.0/Upload_Links
 ApiKey: &lt;from secure settings&gt;
@@ -420,13 +444,14 @@ Content-Type: application/json
   &quot;flowEndpointId&quot;: 101,
   &quot;serverPathId&quot;: 102,
   &quot;activeDuration&quot;: 3600,
-  &quot;baseSubfolder&quot;: &quot;SESSION-001&quot;,
+  &quot;baseSubfolder&quot;: &quot;THREAD-001/INT-001&quot;,
   &quot;maxFileCount&quot;: 5,
   &quot;maxFileBytes&quot;: 10737418240,
   &quot;maxTotalBytes&quot;: 53687091200,
   &quot;tags&quot;: [
     { &quot;name&quot;: &quot;sourceSystem&quot;, &quot;value&quot;: &quot;SDEC&quot; },
-    { &quot;name&quot;: &quot;sessionId&quot;, &quot;value&quot;: &quot;SESSION-001&quot; }
+    { &quot;name&quot;: &quot;threadId&quot;, &quot;value&quot;: &quot;THREAD-001&quot; },
+    { &quot;name&quot;: &quot;interactionId&quot;, &quot;value&quot;: &quot;INT-001&quot; }
   ]
 }</pre><pre>{
   &quot;token&quot;: &quot;mftul_v1_&lt;redacted&gt;&quot;,
@@ -438,17 +463,18 @@ Content-Type: application/json
   &quot;activeDuration&quot;: 3600,
   &quot;revokedAt&quot;: null,
   &quot;serverPath&quot;: { &quot;id&quot;: 102, &quot;path&quot;: &quot;/&quot; },
-  &quot;baseSubfolder&quot;: &quot;SESSION-001&quot;,
+  &quot;baseSubfolder&quot;: &quot;THREAD-001/INT-001&quot;,
   &quot;tags&quot;: [ ... ],
   &quot;limits&quot;: { &quot;maxFileCount&quot;: 5, &quot;maxFileBytes&quot;: 10737418240,
               &quot;maxTotalBytes&quot;: 53687091200 },
   &quot;usage&quot;: { &quot;fileCount&quot;: 0, &quot;bytes&quot;: 0 }
 }</pre>
-<div class="copyhead"><h3>Field mapping in Process 0</h3><button class="copy" data-target="map-w">Copy table for Word</button></div><div id="map-w"><div class="tw"><table class="cards"><thead><tr><th>MFT field</th><th>Source</th><th>Notes</th></tr></thead><tbody><tr><td><code>flowEndpointId</code><br><code>serverPathId</code></td><td>Environment settings</td><td>Landing area. Static per environment</td></tr><tr><td><code>activeDuration</code></td><td>Environment setting</td><td>Seconds. 3600 until D-30 is agreed</td></tr><tr><td><code>baseSubfolder</code></td><td><code>sessionId</code></td><td>Landing folder</td></tr><tr><td><code>maxFileCount</code></td><td><code>maxFileCount</code> from the request</td><td>n, at most 10 (A-07)</td></tr><tr><td><code>maxFileBytes</code></td><td>Environment setting</td><td>Value from the sample until D-30 is agreed</td></tr><tr><td><code>maxTotalBytes</code></td><td><code>maxFileBytes</code> multiplied by n</td><td></td></tr><tr><td><code>tags</code></td><td>sourceSystem, sessionId</td><td>Name and value pairs. Never personal data</td></tr></tbody></table></div></div>
-<h3>8.3 Option 1, request the UUID: Process 1 to SDEC</h3><pre>POST {SDEC}/documents
+<div class="copyhead"><h3>Field mapping in Process 0</h3><button class="copy" data-target="map-w">Copy table for Word</button></div><div id="map-w"><div class="tw"><table class="cards"><thead><tr><th>MFT field</th><th>Source</th><th>Notes</th></tr></thead><tbody><tr><td><code>flowEndpointId</code><br><code>serverPathId</code></td><td>Environment settings</td><td>Landing area. Static per environment</td></tr><tr><td><code>activeDuration</code></td><td>Environment setting</td><td>Seconds. 3600 until D-30 is agreed</td></tr><tr><td><code>baseSubfolder</code></td><td><code>threadId/interactionId</code></td><td>Groups the files of one interaction</td></tr><tr><td><code>maxFileCount</code></td><td><code>maxFileCount</code> from the request</td><td>n, at most 10 (A-07)</td></tr><tr><td><code>maxFileBytes</code></td><td>Environment setting</td><td>Value from the sample until D-30 is agreed</td></tr><tr><td><code>maxTotalBytes</code></td><td><code>maxFileBytes</code> multiplied by n</td><td></td></tr><tr><td><code>tags</code></td><td>sourceSystem, threadId, interactionId</td><td>Name and value pairs. They apply to every file sent with the URL. Never personal data</td></tr></tbody></table></div></div>
+<h3>8.4 Option 1, request the UUID: Process 1 to the SDEC Backend</h3><pre>POST {SDEC Backend}/documents
 {
   &quot;landingFileId&quot;: &quot;&lt;landing fileId&gt;&quot;,
-  &quot;sessionId&quot;: &quot;SESSION-001&quot;,
+  &quot;threadId&quot;: &quot;THREAD-001&quot;,
+  &quot;interactionId&quot;: &quot;INT-001&quot;,
   &quot;documentName&quot;: &quot;accounts-2026.pdf&quot;,
   &quot;fileSizeBytes&quot;: 482113,
   &quot;checksumSha256&quot;: &quot;uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek=&quot;
@@ -457,18 +483,25 @@ Content-Type: application/json
 201 Created
 { &quot;externalDocumentId&quot;: &quot;0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01&quot;,
   &quot;status&quot;: &quot;REGISTERED&quot; }</pre>
-<h3>8.4 Option 1, confirm the document: Process 1 to SDEC</h3><pre>PUT {SDEC}/documents/0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01
+<h3>8.5 Option 1, confirm the document: Process 1 to the SDEC Backend</h3><pre>PUT {SDEC Backend}/documents/0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01
 {
   &quot;mftFileId&quot;: &quot;&lt;fileId in the documents area&gt;&quot;,
   &quot;status&quot;: &quot;AVAILABLE&quot;
 }
 
 200 OK</pre>
-<h3>8.5 Option 2, upload complete: SDEC Backend to Boomi CAM</h3><pre>POST /upload-sessions/SESSION-001/complete
+<h3>8.6 Option 2, upload complete: SDEC Frontend to Boomi CAM</h3><pre>POST /upload_complete
 Authorization: Bearer &lt;access token&gt;
+Content-Type: application/json
+
+{
+  &quot;sourceSystem&quot;: &quot;SDEC&quot;,
+  &quot;threadId&quot;: &quot;THREAD-001&quot;,
+  &quot;interactionId&quot;: &quot;INT-001&quot;
+}
 
 202 Accepted</pre>
-<h3>8.6 Option 2, all documents: Process 1 to SDEC</h3><pre>PUT {SDEC}/upload-sessions/SESSION-001/documents
+<h3>8.7 Option 2, all documents: Process 1 to the SDEC Backend</h3><pre>PUT {SDEC Backend}/threads/THREAD-001/interactions/INT-001/documents
 {
   &quot;documents&quot;: [
     { &quot;mftFileId&quot;: &quot;&lt;fileId 1&gt;&quot;, &quot;documentName&quot;: &quot;accounts-2026.pdf&quot;,
@@ -489,16 +522,16 @@ Authorization: Bearer &lt;access token&gt;
       &quot;externalDocumentId&quot;: &quot;8a1de7ce-2f55-4a0c-a7b0-5f3f0c7a9b02&quot; }
   ]
 }</pre>
-<p>SDEC exposes the calls in 8.3, 8.4 and 8.6. They replace the file_upload_succeeded webhook for this journey. Security for calls into SDEC is still open (D-16).</p>
+<p>The SDEC Backend exposes the calls in 8.2, 8.4, 8.5 and 8.7. The last three replace the file_upload_succeeded webhook for this journey. Security for calls into SDEC is still open (D-16).</p>
 <h3>Handling the upload URL</h3><ul>
 <li>The token works like a password. Anyone who has it can upload until it expires or n is reached.</li>
 <li>Do not log the full URL or token in SDEC, CAM or Boomi, and do not send it by email.</li>
 <li>Return the upload page with <code>Cache-Control: no-store</code> and <code>Referrer-Policy: no-referrer</code>.</li></ul></section>
-<section id="errors"><h2>9. Error handling</h2><div class="copyhead"><h3>Option 1</h3><button class="copy" data-target="err-w">Copy table for Word</button></div><div id="err-w"><div class="tw"><table class="cards"><thead><tr><th>Where</th><th>Condition</th><th>Response</th><th>SDEC action</th></tr></thead><tbody><tr><td>Steps 2 to 4</td><td>Token invalid, wrong scope, bad request or too many calls</td><td>400, 401, 403 or 429 from CAM</td><td>Fix the request, or re-try after the time given in Retry-After</td></tr><tr><td>Step 6</td><td>MFT unavailable or API key rejected</td><td>502 or 504 to SDEC; alert for a rejected key</td><td>Repeat the call with the same sessionId</td></tr><tr><td>Step 11</td><td>URL expired, or n or a size limit reached</td><td>Rejected by MFT. Response format to be confirmed</td><td>Request a new URL with the same sessionId</td></tr><tr><td>Step 15</td><td>File infected or not scannable</td><td>POST /rejected-documents (steps 32 and 33)</td><td>Ask the user for a replacement</td></tr><tr><td>Step 17</td><td>Folder does not contain a valid sessionId</td><td>Process 1 stops and raises an alert</td><td>Investigate</td></tr><tr><td>Step 22</td><td>Byte count differs from the MFT file size</td><td>Process 1 discards the result and downloads again</td><td>None</td></tr><tr><td>Step 23</td><td>SDEC unavailable</td><td>Process 1 re-tries with backoff (D-17), then dead-letters and alerts</td><td>Repeated calls with the same landingFileId return the same UUID</td></tr><tr><td>Step 23</td><td>sessionId not known to SDEC</td><td>SDEC returns 404. Process 1 stops and raises an alert</td><td>Investigate</td></tr><tr><td>Step 26</td><td>Saving under the UUID fails</td><td>Process 1 re-tries. The document stays REGISTERED</td><td>Do not allow submission until status is AVAILABLE</td></tr><tr><td>Step 28</td><td>Confirmation not received by SDEC</td><td>Process 1 re-tries the PUT</td><td>Repeated calls are safe. A document that stays REGISTERED too long raises an alert</td></tr><tr><td>Step 36</td><td>Checksum differs at submission</td><td>Transfer stopped, alert raised, SDEC told</td><td>Ask the user to upload again</td></tr></tbody></table></div></div><div class="copyhead"><h3>Option 2</h3><button class="copy" data-target="err2-w">Copy table for Word</button></div><div id="err2-w"><div class="tw"><table class="cards"><thead><tr><th>Where</th><th>Condition</th><th>Response</th><th>SDEC action</th></tr></thead><tbody><tr><td>Steps 2 to 5</td><td>Same as Option 1 steps 2 to 6</td><td>Same</td><td>Same</td></tr><tr><td>Step 12</td><td>User closes the browser before selecting the button</td><td>Boomi is never told to process the upload. Files expire under the retention rule</td><td>Let the user return to the upload page and continue, or delete the draft</td></tr><tr><td>Step 13</td><td>Boomi unavailable</td><td>503</td><td>Re-try. Repeated calls are safe</td></tr><tr><td>Step 16</td><td>A file is still being scanned at the time limit</td><td>Reported as PENDING. Boomi sends the list again when the scan ends</td><td>Do not allow submission while any document is PENDING</td></tr><tr><td>Step 20</td><td>A file cannot be read or the byte count stays wrong after re-tries</td><td>Reported as FAILED. Other documents are not affected</td><td>Ask the user to upload that document again</td></tr><tr><td>Step 21</td><td>SDEC unavailable</td><td>Process 1 re-tries with backoff (D-17), then alerts</td><td>The list is complete each time, so a repeat is safe</td></tr><tr><td>Step 27</td><td>File already purged from MFT</td><td>Transfer fails, alert raised</td><td>Ask the user to upload again. Prevented by the right retention (D-31)</td></tr></tbody></table></div></div></section>
-<section id="changes"><h2>10. Changes from the high-level diagram (v4.3)</h2><div class="copyhead"><h3>Changes</h3><button class="copy" data-target="chg-w">Copy table for Word</button></div><div id="chg-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>High-level diagram</th><th>This design</th><th>Reason</th></tr></thead><tbody><tr><td>Caller of CAM</td><td>The Portal calls CAM directly (1.1)</td><td>The SDEC Backend calls CAM</td><td>The access token stays out of the browser (A-03, S-07)</td></tr><tr><td>SDEC Backend in the POC</td><td>Not used</td><td>Needed, even as a small stub</td><td>It issues the UUID</td></tr><tr><td>Upload link payload</td><td>baseSubfolder users/alice, tag userId</td><td>baseSubfolder and tag hold sessionId, maxFileCount n</td><td>No user identity is passed to the integration layer (A-02)</td></tr><tr><td>Static IDs</td><td>Fixed in the payload</td><td>Environment settings</td><td>The diagram and the sample from Boomi already use different values</td></tr><tr><td>Process 1</td><td>Pass-through</td><td>Creates the checksums and registers the documents with SDEC</td><td>The UUID is added after landing, and MFT does not provide a checksum by default</td></tr><tr><td>MFT storage</td><td>One area</td><td>Option 1: landing area and documents area. Option 2: one area</td><td>Option 1 saves each document again under its UUID</td></tr><tr><td>Poller and Event Streams Topic 1</td><td>Used</td><td>Option 1: used. Option 2: not needed for the upload</td><td>In Option 2 the user starts the processing</td></tr></tbody></table></div></div></section>
+<section id="errors"><h2>9. Error handling</h2><div class="copyhead"><h3>Option 1</h3><button class="copy" data-target="err-w">Copy table for Word</button></div><div id="err-w"><div class="tw"><table class="cards"><thead><tr><th>Where</th><th>Condition</th><th>Response</th><th>SDEC action</th></tr></thead><tbody><tr><td>Steps 1 to 3</td><td>Token invalid, wrong scope, bad request or too many calls</td><td>400, 401, 403 or 429 from CAM</td><td>Frontend fixes the request, or re-tries after the time given in Retry-After</td></tr><tr><td>Step 4</td><td>SDEC Backend unavailable, or the IDs are not found</td><td>503 or 404 to the frontend. No upload URL is created</td><td>Frontend shows an error and lets the user try again</td></tr><tr><td>Step 7</td><td>MFT unavailable or API key rejected</td><td>502 or 504 to the frontend; alert for a rejected key</td><td>Frontend repeats the call</td></tr><tr><td>Step 11</td><td>URL expired, or n or a size limit reached</td><td>Rejected by MFT. Response format to be confirmed</td><td>Frontend requests a new URL</td></tr><tr><td>Step 14</td><td>File infected or not scannable</td><td>POST /rejected-documents (steps 31 and 32)</td><td>Ask the user for a replacement</td></tr><tr><td>Step 16</td><td>Folder does not contain a valid threadId and interactionId</td><td>Process 1 stops and raises an alert</td><td>Investigate</td></tr><tr><td>Step 21</td><td>Byte count differs from the MFT file size</td><td>Process 1 discards the result and downloads again</td><td>None</td></tr><tr><td>Step 22</td><td>SDEC Backend unavailable</td><td>Process 1 re-tries with backoff (D-17), then dead-letters and alerts</td><td>Repeated calls with the same landingFileId return the same UUID</td></tr><tr><td>Step 22</td><td>threadId or interactionId not known</td><td>SDEC Backend returns 404. Process 1 stops and raises an alert</td><td>Investigate</td></tr><tr><td>Step 25</td><td>Saving under the UUID fails</td><td>Process 1 re-tries. The document stays REGISTERED</td><td>Do not allow submission until status is AVAILABLE</td></tr><tr><td>Step 27</td><td>Confirmation not received by the SDEC Backend</td><td>Process 1 re-tries the PUT</td><td>Repeated calls are safe. A document that stays REGISTERED too long raises an alert</td></tr><tr><td>Step 36</td><td>Checksum differs at submission</td><td>Transfer stopped, alert raised, SDEC Backend told</td><td>Ask the user to upload again</td></tr></tbody></table></div></div><div class="copyhead"><h3>Option 2</h3><button class="copy" data-target="err2-w">Copy table for Word</button></div><div id="err2-w"><div class="tw"><table class="cards"><thead><tr><th>Where</th><th>Condition</th><th>Response</th><th>SDEC action</th></tr></thead><tbody><tr><td>Steps 1 to 11</td><td>Same as Option 1</td><td>Same</td><td>Same</td></tr><tr><td>Step 14</td><td>User closes the browser before selecting the button</td><td>Boomi is never told to process the upload. Files expire under the retention rule</td><td>Let the user return to the upload page and continue, or delete the draft</td></tr><tr><td>Step 14</td><td>Boomi unavailable</td><td>503</td><td>Frontend re-tries. Repeated calls are safe</td></tr><tr><td>Step 17</td><td>A file is still being scanned at the time limit</td><td>Reported as PENDING. Boomi sends the list again when the scan ends</td><td>Do not allow submission while any document is PENDING</td></tr><tr><td>Step 21</td><td>A file cannot be read or the byte count stays wrong after re-tries</td><td>Reported as FAILED. Other documents are not affected</td><td>Ask the user to upload that document again</td></tr><tr><td>Step 22</td><td>SDEC Backend unavailable</td><td>Process 1 re-tries with backoff (D-17), then alerts</td><td>The list is complete each time, so a repeat is safe</td></tr><tr><td>Step 29</td><td>File already purged from MFT</td><td>Transfer fails, alert raised</td><td>Ask the user to upload again. Prevented by the right retention (D-31)</td></tr><tr><td>Step 30</td><td>Checksum differs at submission</td><td>Transfer stopped, alert raised, SDEC Backend told</td><td>Ask the user to upload again</td></tr></tbody></table></div></div></section>
+<section id="changes"><h2>10. Changes from the high-level diagram (v4.3)</h2><div class="copyhead"><h3>Changes</h3><button class="copy" data-target="chg-w">Copy table for Word</button></div><div id="chg-w"><div class="tw"><table class="cards"><thead><tr><th>Topic</th><th>High-level diagram</th><th>This design</th><th>Reason</th></tr></thead><tbody><tr><td>Caller of CAM</td><td>The Portal calls CAM directly (1.1)</td><td>The same. The SDEC Frontend / User Browser calls CAM directly</td><td>No change</td></tr><tr><td>Thread and interaction IDs</td><td>Not shown</td><td>In the request, or fetched from the SDEC Backend by Process 0</td><td>Every uploaded file must be traceable to its interaction</td></tr><tr><td>SDEC Backend in the POC</td><td>Not used</td><td>Needed after the upload, even as a small stub</td><td>It issues the UUID and lists the documents</td></tr><tr><td>Upload link payload</td><td>baseSubfolder users/alice, tag userId</td><td>Tags threadId and interactionId, baseSubfolder threadId/interactionId, maxFileCount n</td><td>Files are linked to the interaction, not to a user</td></tr><tr><td>Static IDs</td><td>Fixed in the payload</td><td>Environment settings</td><td>The diagram and the sample from Boomi already use different values</td></tr><tr><td>Process 1</td><td>Pass-through</td><td>Creates the checksums and registers the documents with SDEC</td><td>The UUID is added after landing, and MFT does not provide a checksum by default</td></tr><tr><td>MFT storage</td><td>One area</td><td>Option 1: landing area and documents area. Option 2: one area</td><td>Option 1 saves each document again under its UUID</td></tr><tr><td>Poller and Event Streams Topic 1</td><td>Used</td><td>Option 1: used. Option 2: not needed for the upload</td><td>In Option 2 the user starts the processing</td></tr></tbody></table></div></div></section>
 <section id="decisions"><h2>11. Questions for Boomi and open decisions</h2>
-<div class="copyhead"><h3>Questions for Boomi</h3><button class="copy" data-target="qs-w">Copy table for Word</button></div><div id="qs-w"><div class="tw"><table class="cards"><thead><tr><th>ID</th><th>Question</th><th>Why it matters</th></tr></thead><tbody><tr><td>Q1</td><td>How does the browser present the token: in the URL path, a query string or a header? The sample response has a token but no URL.</td><td>If it must be a header, a page without JavaScript cannot upload at all.</td></tr><tr><td>Q2</td><td>Does the upload endpoint accept a plain HTML form post with only a file field, and can it redirect to an SDEC page afterwards?</td><td>The published Upload API expects a JSON part with file details before the file part. A plain form cannot produce that.</td></tr><tr><td>Q3</td><td>Which website origins can call the upload endpoint (CORS), and can this be limited to SDEC?</td><td>Needed for the JavaScript route.</td></tr><tr><td>Q4</td><td>Does baseSubfolder appear in subfolderPath for each uploaded file, in the file list and in the event connector?</td><td>Process 1 reads sessionId from it, so that SDEC knows whose upload the file belongs to.</td></tr><tr><td>Q5</td><td>Can a tag be added to a file after it has landed, and can a downloaded file be kept until it is deleted by us?</td><td>Option 2 depends on keeping a downloaded file until submission. If tagging is also possible, the UUID can be on the MFT file in either option without a second copy.</td></tr><tr><td>Q6</td><td>What happens when two files with the same name are uploaded with one URL?</td><td>If the second replaces the first, a document is lost before Process 1 sees it.</td></tr><tr><td>Q7</td><td>How is an infected or unscannable file shown in the file list, and what is the scan size limit? Is the file scanned again when it is saved to the documents area?</td><td>Process 1 must be able to tell clean files from files still being scanned.</td></tr></tbody></table></div></div>
-<div class="copyhead"><h3>Decision log</h3><button class="copy" data-target="dec-w">Copy table for Word</button></div><div id="dec-w"><div class="tw"><table class="cards"><thead><tr><th>ID</th><th>Decision required</th><th>Owner role</th><th>Status</th></tr></thead><tbody><tr><td>D-27</td><td>SDEC issues one UUID per document after landing. One upload URL serves n documents.</td><td>Integration Architect with SDEC Technical Lead</td><td><span class="chip prop">Proposed</span></td></tr><tr><td>D-28</td><td>Upload endpoint behaviour for browsers: token placement, plain HTML forms, redirect, CORS (Q1 to Q3). Includes the fallback if plain forms are not supported.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-29</td><td>Checksum is created in Boomi Integration after the AV scan, not in the browser. Replaces the browser checksum in SDEC-MFT-API-01 and S-08, and closes D-18 to D-20 for this journey.</td><td>Security Architect with Integration Architect</td><td><span class="chip prop">Proposed</span></td></tr><tr><td>D-30</td><td>Link lifetime, n, and size limits. The high-level diagram uses 1 hour, the Boomi sample 24 hours. The sample allows 100 files of 10 GiB; the IDD says 10 files of up to 20 GB (A-07).</td><td>Security Architect</td><td><span class="chip open">Open</span></td></tr><tr><td>D-31</td><td>MFT retention. The landing copy must survive re-tries of Process 1. The document copy must survive until NRS and eDMS have both received it, even though MFT marks it Completed after the first download. About 30 minutes is shown on the high-level diagram.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-32</td><td>Largest file that Process 1 can download, hash and save within its run time and disk limits. Prove with a file of the agreed maximum size.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-33</td><td>Option 1 (attach the UUID in MFT) or Option 2 (send all documents to SDEC with their status). Recommendation: Option 2, if MFT can keep the files until submission (Q5, D-31).</td><td>Integration Architect with SDEC Technical Lead</td><td><span class="chip open">Open</span></td></tr></tbody></table></div></div>
+<div class="copyhead"><h3>Questions for Boomi</h3><button class="copy" data-target="qs-w">Copy table for Word</button></div><div id="qs-w"><div class="tw"><table class="cards"><thead><tr><th>ID</th><th>Question</th><th>Why it matters</th></tr></thead><tbody><tr><td>Q1</td><td>How does the browser present the token: in the URL path, a query string or a header? The sample response has a token but no URL.</td><td>If it must be a header, a page without JavaScript cannot upload at all.</td></tr><tr><td>Q2</td><td>Does the upload endpoint accept a plain HTML form post with only a file field, and can it redirect to an SDEC page afterwards?</td><td>The published Upload API expects a JSON part with file details before the file part. A plain form cannot produce that.</td></tr><tr><td>Q3</td><td>Which website origins can call the upload endpoint (CORS), and can this be limited to SDEC?</td><td>Needed for the JavaScript route.</td></tr><tr><td>Q4</td><td>Does baseSubfolder appear in subfolderPath for each uploaded file, in the file list and in the event connector?</td><td>Process 1 reads threadId and interactionId from it, so that SDEC knows which interaction the file belongs to. Do the link tags appear there too?</td></tr><tr><td>Q5</td><td>Can a tag be added to a file after it has landed, and can a downloaded file be kept until it is deleted by us?</td><td>Option 2 depends on keeping a downloaded file until submission. If tagging is also possible, the UUID can be on the MFT file in either option without a second copy.</td></tr><tr><td>Q6</td><td>What happens when two files with the same name are uploaded with one URL?</td><td>If the second replaces the first, a document is lost before Process 1 sees it.</td></tr><tr><td>Q7</td><td>How is an infected or unscannable file shown in the file list, and what is the scan size limit? Is the file scanned again when it is saved to the documents area?</td><td>Process 1 must be able to tell clean files from files still being scanned.</td></tr></tbody></table></div></div>
+<div class="copyhead"><h3>Decision log</h3><button class="copy" data-target="dec-w">Copy table for Word</button></div><div id="dec-w"><div class="tw"><table class="cards"><thead><tr><th>ID</th><th>Decision required</th><th>Owner role</th><th>Status</th></tr></thead><tbody><tr><td>D-27</td><td>SDEC issues one UUID per document after landing. One upload URL serves n documents.</td><td>Integration Architect with SDEC Technical Lead</td><td><span class="chip prop">Proposed</span></td></tr><tr><td>D-28</td><td>Upload endpoint behaviour for browsers: token placement, plain HTML forms, redirect, CORS (Q1 to Q3). Includes the fallback if plain forms are not supported.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-29</td><td>Checksum is created in Boomi Integration after the AV scan, not in the browser. Replaces the browser checksum in SDEC-MFT-API-01 and S-08, and closes D-18 to D-20 for this journey.</td><td>Security Architect with Integration Architect</td><td><span class="chip prop">Proposed</span></td></tr><tr><td>D-30</td><td>Link lifetime, n, and size limits. The high-level diagram uses 1 hour, the Boomi sample 24 hours. The sample allows 100 files of 10 GiB; the IDD says 10 files of up to 20 GB (A-07).</td><td>Security Architect</td><td><span class="chip open">Open</span></td></tr><tr><td>D-31</td><td>MFT retention. The landing copy must survive re-tries of Process 1. The document copy must survive until NRS and eDMS have both received it, even though MFT marks it Completed after the first download. About 30 minutes is shown on the high-level diagram.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-32</td><td>Largest file that Process 1 can download, hash and save within its run time and disk limits. Prove with a file of the agreed maximum size.</td><td>Boomi Platform Owner</td><td><span class="chip open">Open</span></td></tr><tr><td>D-33</td><td>Option 1 (attach the UUID in MFT) or Option 2 (send all documents to the SDEC Backend with their status). Recommendation: Option 2, if MFT can keep the files until submission (Q5, D-31).</td><td>Integration Architect with SDEC Technical Lead</td><td><span class="chip open">Open</span></td></tr><tr><td>D-34</td><td>Whether the frontend sends threadId and interactionId, or Process 0 fetches them from the SDEC Backend (and with which lookup key). If the frontend sends them, decide who checks that the user may upload to that thread.</td><td>SDEC Technical Lead with Integration Architect</td><td><span class="chip open">Open</span></td></tr><tr><td>D-35</td><td>How the SDEC Frontend authenticates to CAM: which token, and where it is held. The current IDD says that only the SDEC backend calls the APIs and that no token reaches the browser (A-02, A-03, S-07), so it must be updated.</td><td>Security Architect with SDEC Technical Lead</td><td><span class="chip open">Open</span></td></tr></tbody></table></div></div>
 <h3>Sources</h3><ul>
 <li><a href="https://help.boomi.com/docs/Atomsphere/Integration/Connectors/int-MFT_v2_operation">Boomi Managed File Transfer operation</a> (Subfolder Path, Completed status and purge)</li>
 <li><a href="https://developer.boomi.com/docs/api/aftcontentapi/Upload">Boomi MFT Content API: Upload</a></li><li><a href="https://developer.boomi.com/docs/api/aftcontentapi/FileList">Boomi MFT Content API: FileList</a></li><li><a href="https://developer.boomi.com/docs/APIs/MFT/AFTRESTAPIs/AFTAPIReference/content-file-upload">Uploading files with the MFT Content API</a> (2 GB single-request limit)</li>

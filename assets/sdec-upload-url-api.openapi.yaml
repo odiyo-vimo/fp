@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
-  title: SDEC upload URL API (SDEC to Boomi iPaaS)
-  version: 0.4.0-draft
+  title: SDEC upload URL API (SDEC Frontend to Boomi CAM)
+  version: 0.5.0-draft
   description: |
     Proposed change to SDEC-MFT-API-01 (IDD-FT-002 / IDD-FT-003).
-    Returns one upload URL that accepts up to maxFileCount documents. No document UUID, file details or checksum are
-    sent here. SDEC issues the UUID after the documents have landed, through the SDEC document registration API.
+    Called directly by the SDEC Frontend / User Browser. Returns one upload URL that accepts up to maxFileCount documents.
+    No document UUID, file details or checksum are sent here. SDEC issues the UUID after the documents have landed, through the SDEC document registration API.
 servers:
   - url: https://{camHost}/sdec/v1
     description: Boomi CAM. Host and base path to be confirmed per environment.
@@ -18,7 +18,7 @@ paths:
     post:
       operationId: generatePresignedUrl
       summary: Request one upload URL for n documents
-      description: If the URL has expired or the response was lost, repeat the call with the same sessionId.
+      description: If threadId or interactionId is missing, Boomi gets it from the SDEC Backend (D-34). If the URL has expired or the response was lost, repeat the call.
       parameters:
         - name: X-Correlation-ID
           in: header
@@ -29,7 +29,7 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/UploadUrlRequest'}
-            example: {sourceSystem: SDEC, sessionId: SESSION-001, maxFileCount: 5}
+            example: {sourceSystem: SDEC, threadId: THREAD-001, interactionId: INT-001, maxFileCount: 5}
       responses:
         '201':
           description: Upload URL issued
@@ -40,7 +40,8 @@ paths:
               schema: {$ref: '#/components/schemas/UploadUrlResponse'}
               example:
                 correlationId: 3f3c1c1e-7c57-4c0f-9a39-6f0b8f0e2d10
-                sessionId: SESSION-001
+                threadId: THREAD-001
+                interactionId: INT-001
                 uploadLinkId: 11111111-2222-4333-8444-555555555555
                 method: POST
                 url: https://mft.example.invalid/REDACTED
@@ -50,25 +51,35 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
         '429': {$ref: '#/components/responses/Problem'}
         '502': {$ref: '#/components/responses/Problem'}
         '504': {$ref: '#/components/responses/Problem'}
-  /upload-sessions/{sessionId}/complete:
+  /upload_complete:
     post:
-      operationId: completeUploadSession
+      operationId: completeUpload
       summary: "Option 2: tell Boomi that the user has finished uploading"
       description: |
-        Boomi reads every file of the session, creates the checksums and sends the complete list to SDEC.
+        Boomi reads every file of the interaction, creates the checksums and sends the complete list to the SDEC Backend.
         May be called again after a replacement upload. Files already reported are included again in the new list.
       parameters:
-        - name: sessionId
-          in: path
-          required: true
-          schema: {type: string, maxLength: 64, pattern: '^[A-Za-z0-9-]+$'}
         - name: X-Correlation-ID
           in: header
           required: false
           schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourceSystem, threadId, interactionId]
+              properties:
+                sourceSystem: {type: string, maxLength: 30}
+                threadId: {$ref: '#/components/schemas/Id'}
+                interactionId: {$ref: '#/components/schemas/Id'}
+            example: {sourceSystem: SDEC, threadId: THREAD-001, interactionId: INT-001}
       responses:
         '202': {description: Accepted. Processing continues in the background.}
         '401': {$ref: '#/components/responses/Problem'}
@@ -79,6 +90,7 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
+      description: Grant type and token type for the SDEC Frontend are open (D-35). Client credentials is a placeholder.
       flows:
         clientCredentials:
           tokenUrl: https://idp.example.invalid/oauth2/token
@@ -90,24 +102,31 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    Id:
+      type: string
+      maxLength: 64
+      pattern: '^[A-Za-z0-9-]+$'
+      description: Format to be confirmed by SDEC. Used in the MFT folder name. No personal data.
     UploadUrlRequest:
       type: object
       additionalProperties: false
-      required: [sourceSystem, sessionId, maxFileCount]
+      required: [sourceSystem, maxFileCount]
       properties:
         sourceSystem: {type: string, maxLength: 30, description: Must match the client ID in the token.}
-        sessionId:
-          type: string
-          maxLength: 64
-          pattern: '^[A-Za-z0-9-]+$'
-          description: SDEC session ID. Passed through unchanged and used as the MFT landing folder. Format to be confirmed by SDEC. No personal data.
+        threadId:
+          allOf: [{$ref: '#/components/schemas/Id'}]
+          description: Optional until D-34 is decided.
+        interactionId:
+          allOf: [{$ref: '#/components/schemas/Id'}]
+          description: Optional until D-34 is decided.
         maxFileCount: {type: integer, minimum: 1, maximum: 10, description: The n in one URL for n documents.}
     UploadUrlResponse:
       type: object
-      required: [correlationId, sessionId, uploadLinkId, method, url, expiresAt, limits]
+      required: [correlationId, threadId, interactionId, uploadLinkId, method, url, expiresAt, limits]
       properties:
         correlationId: {type: string, format: uuid}
-        sessionId: {type: string}
+        threadId: {$ref: '#/components/schemas/Id'}
+        interactionId: {$ref: '#/components/schemas/Id'}
         uploadLinkId: {type: string, format: uuid, description: The id returned by Boomi MFT.}
         method: {type: string, enum: [POST, PUT], description: To be confirmed with Boomi (D-28).}
         url: {type: string, format: uri, description: Contains the MFT token. Treat as a password and never log it in full.}

@@ -1,137 +1,137 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1940 2559" width="1940" height="2559" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, one upload URL, UUID attached after landing"><rect width="1940" height="2559" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2130 2603" width="2130" height="2603" font-family="Liberation Sans,Helvetica,Arial,sans-serif" font-size="13" role="img" aria-label="SDEC document upload sequence, one upload URL, UUID attached after landing"><rect width="2130" height="2603" fill="#fff"/>
 <defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 1L10 5L0 9z" fill="#333"/></marker><marker id="o" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1L10 5L1 9" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
-<rect x="708" y="18" width="1214" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="1315.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
-<line x1="150" y1="116" x2="150" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="50" y="58" width="200" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">User&#x27;s browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">SDEC Portal page</text>
-<line x1="480" y1="116" x2="480" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="380" y="58" width="200" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
-<line x1="820" y1="116" x2="820" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="720" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="820" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="820" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
-<line x1="1110" y1="116" x2="1110" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1010" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1110" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="1110" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, poller, Process 1</text>
-<line x1="1480" y1="116" x2="1480" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1380" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1480" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1480" y="102" text-anchor="middle" font-size="12" fill="#3b4754">landing area, documents area</text>
-<line x1="1810" y1="116" x2="1810" y2="2549" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1710" y="58" width="200" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1810" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Event Streams</text><text x="1810" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Topic 1</text>
-<rect x="24" y="142" width="1892" height="578" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
-<rect x="24" y="738" width="1892" height="371" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 738h288v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="757" font-weight="700" fill="#5c4a1e">2. Upload n documents to the same URL</text>
-<rect x="42" y="780" width="1856" height="192" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 780h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="799" font-weight="700" fill="#27415f">Loop: each document</text>
-<rect x="24" y="1127" width="1892" height="1000" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1127h490v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1146" font-weight="700" fill="#5c4a1e">3. After landing: create the checksum, get the UUID from SDEC, attach it</text>
-<rect x="42" y="1342" width="1856" height="657" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1342h215v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1361" font-weight="700" fill="#27415f">Loop: each landed document</text>
-<rect x="24" y="2145" width="1892" height="152" fill="none" stroke="#b85450" stroke-width="1.3"/><path d="M24 2145h283v16l-10 12H24z" fill="#f8cecc" stroke="#b85450"/><text x="34" y="2164" font-weight="700" fill="#7a2b28">Exception: file infected or not scannable</text>
-<rect x="24" y="2315" width="1892" height="208" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 2315h226v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="2334" font-weight="700" fill="#5c4a1e">4. Use the UUID at submission</text>
-<rect x="238" y="190" width="153" height="17" fill="#fff"/>
-<text x="315.0" y="202" text-anchor="middle" fill="#1f2933">1. Open the upload page</text>
-<line x1="150" y1="211" x2="480" y2="211" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="509" y="237" width="282" height="33" fill="#fff"/>
-<text x="650.0" y="249" text-anchor="middle" fill="#1f2933">2. POST /generate_presignedurl, Bearer token,</text>
-<text x="650.0" y="265" text-anchor="middle" fill="#1f2933">sessionId, maxFileCount = n</text>
-<line x1="480" y1="274" x2="820" y2="274" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M820 300h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="856" y="312" fill="#1f2933">3. Validate token (signature from IdP</text>
-<text x="856" y="328" fill="#1f2933">JWKS, issuer, audience, expiry, scope),</text>
-<text x="856" y="344" fill="#1f2933">schema and rate limit</text>
-<rect x="845" y="372" width="241" height="17" fill="#fff"/>
-<text x="965.0" y="384" text-anchor="middle" fill="#1f2933">4. Forward request and verified client ID</text>
-<line x1="820" y1="393" x2="1110" y2="393" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1110 419h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="431" fill="#1f2933">5. Process 0: build the MFT payload.</text>
-<text x="1146" y="447" fill="#1f2933">baseSubfolder = sessionId,</text>
-<text x="1146" y="463" fill="#1f2933">maxFileCount = n</text>
-<rect x="1128" y="491" width="334" height="17" fill="#fff"/>
-<text x="1295.0" y="503" text-anchor="middle" fill="#1f2933">6. POST /api/Files/1.0/Upload_Links with ApiKey header</text>
-<line x1="1110" y1="512" x2="1480" y2="512" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1164" y="538" width="263" height="17" fill="#fff"/>
-<text x="1295.0" y="550" text-anchor="middle" fill="#1f2933">7. token, id (upload link ID), expiresAt, limits</text>
-<line x1="1480" y1="559" x2="1110" y2="559" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="843" y="585" width="243" height="17" fill="#fff"/>
-<text x="965.0" y="597" text-anchor="middle" fill="#1f2933">8. 201 url, uploadLinkId, expiresAt, limits</text>
-<line x1="1110" y1="606" x2="820" y2="606" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="528" y="632" width="243" height="17" fill="#fff"/>
-<text x="650.0" y="644" text-anchor="middle" fill="#1f2933">9. 201 url, uploadLinkId, expiresAt, limits</text>
-<line x1="820" y1="653" x2="480" y2="653" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="200" y="679" width="230" height="17" fill="#fff"/>
-<text x="315.0" y="691" text-anchor="middle" fill="#1f2933">10. Upload page with one upload URL</text>
-<line x1="480" y1="700" x2="150" y2="700" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="577" y="828" width="475" height="17" fill="#fff"/>
-<text x="815.0" y="840" text-anchor="middle" fill="#1f2933">11. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
-<line x1="150" y1="849" x2="1480" y2="849" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1480 875h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1516" y="887" fill="#1f2933">12. Landing area: store under</text>
-<text x="1516" y="903" fill="#1f2933">/{sessionId}/ and assign a landing fileId</text>
-<rect x="585" y="931" width="461" height="17" fill="#fff"/>
-<text x="815.0" y="943" text-anchor="middle" fill="#1f2933">13. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
-<line x1="1480" y1="952" x2="150" y2="952" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="176" y="996" width="278" height="33" fill="#fff"/>
-<text x="315.0" y="1008" text-anchor="middle" fill="#1f2933">14. Upload finished: open the document status</text>
-<text x="315.0" y="1024" text-anchor="middle" fill="#1f2933">page</text>
-<line x1="150" y1="1033" x2="480" y2="1033" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1480 1059h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1516" y="1071" fill="#1f2933">15. AV scan. Only clean files continue</text>
-<rect x="1142" y="1175" width="307" height="33" fill="#fff"/>
-<text x="1295.0" y="1187" text-anchor="middle" fill="#1f2933">16. Poller, every 5 min (POC): list staged files in the</text>
-<text x="1295.0" y="1203" text-anchor="middle" fill="#1f2933">landing area</text>
-<line x1="1110" y1="1212" x2="1480" y2="1212" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1132" y="1238" width="325" height="33" fill="#fff"/>
-<text x="1295.0" y="1250" text-anchor="middle" fill="#1f2933">17. landing fileId, name, size, subfolderPath containing</text>
-<text x="1295.0" y="1266" text-anchor="middle" fill="#1f2933">sessionId</text>
-<line x1="1480" y1="1275" x2="1110" y2="1275" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1374" y="1301" width="173" height="17" fill="#fff"/>
-<text x="1460.0" y="1313" text-anchor="middle" fill="#1f2933">18. Publish file landed event</text>
-<line x1="1110" y1="1322" x2="1810" y2="1322" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1355" y="1390" width="209" height="17" fill="#fff"/>
-<text x="1460.0" y="1402" text-anchor="middle" fill="#1f2933">19. Process 1 consumes the event</text>
-<line x1="1810" y1="1411" x2="1110" y2="1411" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1182" y="1437" width="225" height="17" fill="#fff"/>
-<text x="1295.0" y="1449" text-anchor="middle" fill="#1f2933">20. Download the file by landing fileId</text>
-<line x1="1110" y1="1458" x2="1480" y2="1458" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1247" y="1484" width="96" height="17" fill="#fff"/>
-<text x="1295.0" y="1496" text-anchor="middle" fill="#1f2933">21. File stream</text>
-<line x1="1480" y1="1505" x2="1110" y2="1505" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<path d="M1110 1531h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="1543" fill="#1f2933">22. Compute SHA-256. Count bytes</text>
-<text x="1146" y="1559" fill="#1f2933">and compare with the MFT file size</text>
-<rect x="500" y="1587" width="590" height="33" fill="#fff"/>
-<text x="795.0" y="1599" text-anchor="middle" fill="#1f2933">23. Request a UUID: POST /documents with landingFileId, sessionId, documentName, fileSizeBytes,</text>
-<text x="795.0" y="1615" text-anchor="middle" fill="#1f2933">checksumSha256</text>
-<line x1="1110" y1="1624" x2="480" y2="1624" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M480 1650h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="516" y="1662" fill="#1f2933">24. Issue externalDocumentId (UUID)</text>
-<text x="516" y="1678" fill="#1f2933">for this document. Store it with the</text>
-<text x="516" y="1694" fill="#1f2933">name, size and checksum, status</text>
-<text x="516" y="1710" fill="#1f2933">REGISTERED</text>
-<rect x="708" y="1738" width="173" height="17" fill="#fff"/>
-<text x="795.0" y="1750" text-anchor="middle" fill="#1f2933">25. 201 externalDocumentId</text>
-<line x1="480" y1="1759" x2="1110" y2="1759" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="1126" y="1785" width="338" height="33" fill="#fff"/>
-<text x="1295.0" y="1797" text-anchor="middle" fill="#1f2933">26. Attach the UUID: save the file to the documents area,</text>
-<text x="1295.0" y="1813" text-anchor="middle" fill="#1f2933">Subfolder Path = externalDocumentId</text>
-<line x1="1110" y1="1822" x2="1480" y2="1822" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1162" y="1848" width="267" height="33" fill="#fff"/>
-<text x="1295.0" y="1860" text-anchor="middle" fill="#1f2933">27. Stored. mftFileId read from the file list for</text>
-<text x="1295.0" y="1876" text-anchor="middle" fill="#1f2933">/{externalDocumentId}/</text>
-<line x1="1480" y1="1885" x2="1110" y2="1885" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="582" y="1911" width="427" height="17" fill="#fff"/>
-<text x="795.0" y="1923" text-anchor="middle" fill="#1f2933">28. PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</text>
-<line x1="1110" y1="1932" x2="480" y2="1932" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="757" y="1958" width="76" height="17" fill="#fff"/>
-<text x="795.0" y="1970" text-anchor="middle" fill="#1f2933">29. 200 OK</text>
-<line x1="480" y1="1979" x2="1110" y2="1979" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="241" y="2023" width="148" height="17" fill="#fff"/>
-<text x="315.0" y="2035" text-anchor="middle" fill="#1f2933">30. Refresh status page</text>
-<line x1="150" y1="2044" x2="480" y2="2044" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="175" y="2070" width="280" height="33" fill="#fff"/>
-<text x="315.0" y="2082" text-anchor="middle" fill="#1f2933">31. List of documents: name, size, status. User</text>
-<text x="315.0" y="2098" text-anchor="middle" fill="#1f2933">confirms the list is complete</text>
-<line x1="480" y1="2107" x2="150" y2="2107" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="556" y="2193" width="477" height="17" fill="#fff"/>
-<text x="795.0" y="2205" text-anchor="middle" fill="#1f2933">32. POST /rejected-documents: landingFileId, sessionId, documentName, reason</text>
-<line x1="1110" y1="2214" x2="480" y2="2214" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="187" y="2240" width="256" height="33" fill="#fff"/>
-<text x="315.0" y="2252" text-anchor="middle" fill="#1f2933">33. File shown as rejected. User uploads a</text>
-<text x="315.0" y="2268" text-anchor="middle" fill="#1f2933">replacement</text>
-<line x1="480" y1="2277" x2="150" y2="2277" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
-<rect x="542" y="2363" width="506" height="17" fill="#fff"/>
-<text x="795.0" y="2375" text-anchor="middle" fill="#1f2933">34. Transfer request (through CAM): externalDocumentId, mftFileId, checksumSha256</text>
-<line x1="480" y1="2384" x2="1110" y2="2384" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<rect x="1174" y="2410" width="243" height="17" fill="#fff"/>
-<text x="1295.0" y="2422" text-anchor="middle" fill="#1f2933">35. Download the document by mftFileId</text>
-<line x1="1110" y1="2431" x2="1480" y2="2431" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<path d="M1110 2457h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
-<text x="1146" y="2469" fill="#1f2933">36. Re-hash and compare with</text>
-<text x="1146" y="2485" fill="#1f2933">checksumSha256. Send the UUID with</text>
-<text x="1146" y="2501" fill="#1f2933">the document</text></svg>
+<rect x="370" y="18" width="1260" height="106" fill="#eef3f8" stroke="#7f98ad" stroke-dasharray="4 3"/><text x="1000.0" y="40" text-anchor="middle" font-weight="700" fill="#27415f" font-size="14">Boomi iPaaS</text>
+<line x1="150" y1="116" x2="150" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="32" y="58" width="236" height="58" fill="#e1d5e7" stroke="#9673a6"/><text x="150" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Frontend / User Browser</text><text x="150" y="102" text-anchor="middle" font-size="12" fill="#3b4754">upload page</text>
+<line x1="500" y1="116" x2="500" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="382" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="500" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi CAM</text><text x="500" y="102" text-anchor="middle" font-size="12" fill="#3b4754">API gateway</text>
+<line x1="800" y1="116" x2="800" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="682" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="800" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Integration</text><text x="800" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Process 0, poller, Process 1</text>
+<line x1="1170" y1="116" x2="1170" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1052" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1170" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi MFT</text><text x="1170" y="102" text-anchor="middle" font-size="12" fill="#3b4754">landing area, documents area</text>
+<line x1="1500" y1="116" x2="1500" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1382" y="58" width="236" height="58" fill="#c9d6e2" stroke="#7f98ad"/><text x="1500" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">Boomi Event Streams</text><text x="1500" y="102" text-anchor="middle" font-size="12" fill="#3b4754">Topic 1</text>
+<line x1="1800" y1="116" x2="1800" y2="2593" stroke="#8a8a8a" stroke-dasharray="5 4"/><rect x="1682" y="58" width="236" height="58" fill="#f9dcc4" stroke="#d99a62"/><text x="1800" y="83" text-anchor="middle" font-weight="700" font-size="15" fill="#1f2933">SDEC Backend</text><text x="1800" y="102" text-anchor="middle" font-size="12" fill="#3b4754">issues the document UUID</text>
+<rect x="24" y="142" width="2082" height="670" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 142h313v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="161" font-weight="700" fill="#5c4a1e">1. Request one upload URL for n documents</text>
+<rect x="42" y="366" width="2046" height="136" fill="none" stroke="#82b366" stroke-width="1.3"/><path d="M42 366h550v16l-10 12H42z" fill="#e2f0d9" stroke="#82b366"/><text x="52" y="385" font-weight="700" fill="#2f5a1c">Optional: only if threadId or interactionId is not in the request (to be clarified, D-34)</text>
+<rect x="24" y="830" width="2082" height="324" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 830h350v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="849" font-weight="700" fill="#5c4a1e">2. Upload n documents directly to MFT, same URL</text>
+<rect x="42" y="872" width="2046" height="208" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 872h168v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="891" font-weight="700" fill="#27415f">Loop: each document</text>
+<rect x="24" y="1172" width="2082" height="968" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 1172h574v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="1191" font-weight="700" fill="#5c4a1e">3. After landing: create the checksum, get the UUID from the SDEC Backend, attach it</text>
+<rect x="42" y="1387" width="2046" height="641" fill="none" stroke="#6c8ebf" stroke-width="1.3"/><path d="M42 1387h215v16l-10 12H42z" fill="#dae8fc" stroke="#6c8ebf"/><text x="52" y="1406" font-weight="700" fill="#27415f">Loop: each landed document</text>
+<rect x="24" y="2158" width="2082" height="136" fill="none" stroke="#b85450" stroke-width="1.3"/><path d="M24 2158h283v16l-10 12H24z" fill="#f8cecc" stroke="#b85450"/><text x="34" y="2177" font-weight="700" fill="#7a2b28">Exception: file infected or not scannable</text>
+<rect x="24" y="2312" width="2082" height="255" fill="none" stroke="#c9a879" stroke-width="1.3"/><path d="M24 2312h120v16l-10 12H24z" fill="#fff2cc" stroke="#c9a879"/><text x="34" y="2331" font-weight="700" fill="#5c4a1e">4. Submission</text>
+<rect x="166" y="190" width="318" height="33" fill="#fff"/>
+<text x="325.0" y="202" text-anchor="middle" fill="#1f2933">1. POST /generate_presignedurl, Bearer token,</text>
+<text x="325.0" y="218" text-anchor="middle" fill="#1f2933">maxFileCount = n, threadId and interactionId if known</text>
+<line x1="150" y1="227" x2="500" y2="227" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M500 253h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="536" y="265" fill="#1f2933">2. Validate token (signature, issuer,</text>
+<text x="536" y="281" fill="#1f2933">audience, expiry, scope), schema and</text>
+<text x="536" y="297" fill="#1f2933">rate limit</text>
+<rect x="538" y="325" width="225" height="17" fill="#fff"/>
+<text x="650.0" y="337" text-anchor="middle" fill="#1f2933">3. Forward request and verified caller</text>
+<line x1="500" y1="346" x2="800" y2="346" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1233" y="414" width="134" height="17" fill="#fff"/>
+<text x="1300.0" y="426" text-anchor="middle" fill="#1f2933">4. Get upload context</text>
+<line x1="800" y1="435" x2="1800" y2="435" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1225" y="461" width="150" height="17" fill="#fff"/>
+<text x="1300.0" y="473" text-anchor="middle" fill="#1f2933">5. threadId, interactionId</text>
+<line x1="1800" y1="482" x2="800" y2="482" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 526h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="538" fill="#1f2933">6. Process 0: build the MFT payload.</text>
+<text x="836" y="554" fill="#1f2933">Tags = threadId, interactionId.</text>
+<text x="836" y="570" fill="#1f2933">baseSubfolder = threadId/interactionId.</text>
+<text x="836" y="586" fill="#1f2933">maxFileCount = n</text>
+<rect x="818" y="614" width="334" height="17" fill="#fff"/>
+<text x="985.0" y="626" text-anchor="middle" fill="#1f2933">7. POST /api/Files/1.0/Upload_Links with ApiKey header</text>
+<line x1="800" y1="635" x2="1170" y2="635" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="854" y="661" width="263" height="17" fill="#fff"/>
+<text x="985.0" y="673" text-anchor="middle" fill="#1f2933">8. token, id (upload link ID), expiresAt, limits</text>
+<line x1="1170" y1="682" x2="800" y2="682" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="539" y="708" width="221" height="33" fill="#fff"/>
+<text x="650.0" y="720" text-anchor="middle" fill="#1f2933">9. 201 url, expiresAt, limits, threadId,</text>
+<text x="650.0" y="736" text-anchor="middle" fill="#1f2933">interactionId</text>
+<line x1="800" y1="745" x2="500" y2="745" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="174" y="771" width="303" height="17" fill="#fff"/>
+<text x="325.0" y="783" text-anchor="middle" fill="#1f2933">10. 201 url, expiresAt, limits, threadId, interactionId</text>
+<line x1="500" y1="792" x2="150" y2="792" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="422" y="920" width="475" height="17" fill="#fff"/>
+<text x="660.0" y="932" text-anchor="middle" fill="#1f2933">11. Send the file to the upload URL (multipart/form-data). No UUID, no checksum</text>
+<line x1="150" y1="941" x2="1170" y2="941" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1170 967h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1206" y="979" fill="#1f2933">12. Landing area: store under</text>
+<text x="1206" y="995" fill="#1f2933">/{threadId}/{interactionId}/, assign</text>
+<text x="1206" y="1011" fill="#1f2933">landing fileId</text>
+<rect x="430" y="1039" width="461" height="17" fill="#fff"/>
+<text x="660.0" y="1051" text-anchor="middle" fill="#1f2933">13. Accepted (JavaScript), or redirect to the SDEC return page (no JavaScript)</text>
+<line x1="1170" y1="1060" x2="150" y2="1060" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M1170 1104h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1206" y="1116" fill="#1f2933">14. AV scan. Only clean files continue</text>
+<rect x="832" y="1220" width="307" height="33" fill="#fff"/>
+<text x="985.0" y="1232" text-anchor="middle" fill="#1f2933">15. Poller, every 5 min (POC): list staged files in the</text>
+<text x="985.0" y="1248" text-anchor="middle" fill="#1f2933">landing area</text>
+<line x1="800" y1="1257" x2="1170" y2="1257" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="815" y="1283" width="340" height="33" fill="#fff"/>
+<text x="985.0" y="1295" text-anchor="middle" fill="#1f2933">16. landing fileId, name, size, subfolderPath with threadId</text>
+<text x="985.0" y="1311" text-anchor="middle" fill="#1f2933">and interactionId</text>
+<line x1="1170" y1="1320" x2="800" y2="1320" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1064" y="1346" width="173" height="17" fill="#fff"/>
+<text x="1150.0" y="1358" text-anchor="middle" fill="#1f2933">17. Publish file landed event</text>
+<line x1="800" y1="1367" x2="1500" y2="1367" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1045" y="1435" width="209" height="17" fill="#fff"/>
+<text x="1150.0" y="1447" text-anchor="middle" fill="#1f2933">18. Process 1 consumes the event</text>
+<line x1="1500" y1="1456" x2="800" y2="1456" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="872" y="1482" width="225" height="17" fill="#fff"/>
+<text x="985.0" y="1494" text-anchor="middle" fill="#1f2933">19. Download the file by landing fileId</text>
+<line x1="800" y1="1503" x2="1170" y2="1503" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="937" y="1529" width="96" height="17" fill="#fff"/>
+<text x="985.0" y="1541" text-anchor="middle" fill="#1f2933">20. File stream</text>
+<line x1="1170" y1="1550" x2="800" y2="1550" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<path d="M800 1576h26v30h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="1588" fill="#1f2933">21. Compute SHA-256. Count bytes</text>
+<text x="836" y="1604" fill="#1f2933">and compare with the MFT file size</text>
+<rect x="916" y="1632" width="768" height="17" fill="#fff"/>
+<text x="1300.0" y="1644" text-anchor="middle" fill="#1f2933">22. Request a UUID: POST /documents with landingFileId, threadId, interactionId, documentName, fileSizeBytes, checksumSha256</text>
+<line x1="800" y1="1653" x2="1800" y2="1653" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M1800 1679h26v62h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1836" y="1691" fill="#1f2933">23. Issue externalDocumentId (UUID)</text>
+<text x="1836" y="1707" fill="#1f2933">for this document. Store it against the</text>
+<text x="1836" y="1723" fill="#1f2933">thread and interaction, status</text>
+<text x="1836" y="1739" fill="#1f2933">REGISTERED</text>
+<rect x="1213" y="1767" width="173" height="17" fill="#fff"/>
+<text x="1300.0" y="1779" text-anchor="middle" fill="#1f2933">24. 201 externalDocumentId</text>
+<line x1="1800" y1="1788" x2="800" y2="1788" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="816" y="1814" width="338" height="33" fill="#fff"/>
+<text x="985.0" y="1826" text-anchor="middle" fill="#1f2933">25. Attach the UUID: save the file to the documents area,</text>
+<text x="985.0" y="1842" text-anchor="middle" fill="#1f2933">Subfolder Path = externalDocumentId</text>
+<line x1="800" y1="1851" x2="1170" y2="1851" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="852" y="1877" width="267" height="33" fill="#fff"/>
+<text x="985.0" y="1889" text-anchor="middle" fill="#1f2933">26. Stored. mftFileId read from the file list for</text>
+<text x="985.0" y="1905" text-anchor="middle" fill="#1f2933">/{externalDocumentId}/</text>
+<line x1="1170" y1="1914" x2="800" y2="1914" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1087" y="1940" width="427" height="17" fill="#fff"/>
+<text x="1300.0" y="1952" text-anchor="middle" fill="#1f2933">27. PUT /documents/{externalDocumentId}: mftFileId, status AVAILABLE</text>
+<line x1="800" y1="1961" x2="1800" y2="1961" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="1262" y="1987" width="76" height="17" fill="#fff"/>
+<text x="1300.0" y="1999" text-anchor="middle" fill="#1f2933">28. 200 OK</text>
+<line x1="1800" y1="2008" x2="800" y2="2008" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="798" y="2052" width="355" height="17" fill="#fff"/>
+<text x="975.0" y="2064" text-anchor="middle" fill="#1f2933">29. Get document list (through CAM): threadId, interactionId</text>
+<line x1="150" y1="2073" x2="1800" y2="2073" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="749" y="2099" width="452" height="17" fill="#fff"/>
+<text x="975.0" y="2111" text-anchor="middle" fill="#1f2933">30. Documents with name, size and status. User confirms the list is complete</text>
+<line x1="1800" y1="2120" x2="150" y2="2120" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="1026" y="2206" width="548" height="17" fill="#fff"/>
+<text x="1300.0" y="2218" text-anchor="middle" fill="#1f2933">31. POST /rejected-documents: landingFileId, threadId, interactionId, documentName, reason</text>
+<line x1="800" y1="2227" x2="1800" y2="2227" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="752" y="2253" width="447" height="17" fill="#fff"/>
+<text x="975.0" y="2265" text-anchor="middle" fill="#1f2933">32. File shown as rejected in the document list. User uploads a replacement</text>
+<line x1="1800" y1="2274" x2="150" y2="2274" stroke="#333" stroke-width="1.3" stroke-dasharray="7 4" marker-end="url(#o)"/>
+<rect x="828" y="2360" width="294" height="17" fill="#fff"/>
+<text x="975.0" y="2372" text-anchor="middle" fill="#1f2933">33. Submit (through CAM): threadId, interactionId</text>
+<line x1="150" y1="2381" x2="1800" y2="2381" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="991" y="2407" width="618" height="17" fill="#fff"/>
+<text x="1300.0" y="2419" text-anchor="middle" fill="#1f2933">34. Transfer request (through CAM): for each document externalDocumentId, mftFileId, checksumSha256</text>
+<line x1="1800" y1="2428" x2="800" y2="2428" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="859" y="2454" width="253" height="17" fill="#fff"/>
+<text x="985.0" y="2466" text-anchor="middle" fill="#1f2933">35. Download each document by mftFileId</text>
+<line x1="800" y1="2475" x2="1170" y2="2475" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M800 2501h26v46h-24" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="836" y="2513" fill="#1f2933">36. Re-hash and compare with</text>
+<text x="836" y="2529" fill="#1f2933">checksumSha256. Send the UUID with</text>
+<text x="836" y="2545" fill="#1f2933">the document</text></svg>

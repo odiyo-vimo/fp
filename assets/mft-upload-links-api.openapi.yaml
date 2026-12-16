@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Boomi MFT Upload_Links (as observed)
-  version: 0.3.0-draft
+  version: 0.4.0-draft
   description: |
     Derived from one sample request and response supplied by Boomi on 15 December 2026, not from published Boomi
     documentation. Required fields, types, limits, status codes and error bodies need confirmation by Boomi.
@@ -27,13 +27,14 @@ paths:
               flowEndpointId: 101
               serverPathId: 102
               activeDuration: 3600
-              baseSubfolder: SESSION-001
+              baseSubfolder: THREAD-001/INT-001
               maxFileCount: 5
               maxFileBytes: 10737418240
               maxTotalBytes: 53687091200
               tags:
                 - {name: sourceSystem, value: SDEC}
-                - {name: sessionId, value: SESSION-001}
+                - {name: threadId, value: THREAD-001}
+                - {name: interactionId, value: INT-001}
       responses:
         '2XX':
           description: Link created. The exact status code is not visible in the sample.
@@ -53,9 +54,10 @@ paths:
                 activeDuration: 3600
                 revokedAt: null
                 serverPath: {id: 102, path: /}
-                baseSubfolder: SESSION-001
+                baseSubfolder: THREAD-001/INT-001
                 tags:
-                  - {name: sessionId, value: SESSION-001}
+                  - {name: threadId, value: THREAD-001}
+                  - {name: interactionId, value: INT-001}
                 limits: {maxFileCount: 5, maxFileBytes: 10737418240, maxTotalBytes: 53687091200}
                 usage: {fileCount: 0, bytes: 0}
 components:
