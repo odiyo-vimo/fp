@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
   title: SDEC Backend API (called by Boomi Integration)
-  version: 0.2.0-draft
+  version: 0.3.0-draft
   description: |
     Exposed by the SDEC Backend and called by Boomi Integration.
-    Both options may use GET /upload-context before the upload (D-34). The other calls are made after the documents land.
-    Option 1 uses POST /documents, PUT /documents/{externalDocumentId} and POST /rejected-documents, once per document.
-    Option 2 uses only PUT /threads/{threadId}/interactions/{interactionId}/documents, once per upload. Build the calls of one option only.
+    GET /upload-context is used before the upload, only if the IDs are not in the request (D-34).
+    POST /document-events is used by both options, once per document, after MFT has published its event.
+    PUT /documents/{externalDocumentId} is used by Option 1 only.
 servers:
   - url: https://sdec.example.invalid/integration/v1
 security:
@@ -35,35 +35,54 @@ paths:
               example: {threadId: THREAD-001, interactionId: INT-001}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
-  /documents:
+  /document-events:
     post:
-      operationId: registerDocument
-      summary: "Option 1: request a UUID for a landed document"
-      description: landingFileId is the idempotency key. A repeated call returns the UUID that was already issued.
+      operationId: receiveDocumentEvent
+      summary: "Both options: receive the MFT event of one document, with the checksum added by Boomi"
+      description: |
+        The body is the MFT event with checksumSha256 added. MFT event field names are to be confirmed by Boomi (Q4),
+        so other MFT fields are allowed. For an AVAILABLE document SDEC issues the UUID and returns it.
+        mftFileId is the idempotency key. A repeated call returns the same UUID.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/RegisterDocument'}
-            example:
-              landingFileId: example-landing-file-id
-              threadId: THREAD-001
-              interactionId: INT-001
-              documentName: accounts-2026.pdf
-              fileSizeBytes: 482113
-              checksumSha256: uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek=
+            schema: {$ref: '#/components/schemas/DocumentEvent'}
+            examples:
+              clean:
+                value:
+                  eventId: 7d0a3f7e-30f1-4b57-8a68-2d8f1f3b6c77
+                  eventTime: '2026-12-16T10:07:12Z'
+                  threadId: THREAD-001
+                  interactionId: INT-001
+                  mftFileId: example-mft-file-id-1
+                  documentName: accounts-2026.pdf
+                  fileSizeBytes: 482113
+                  status: AVAILABLE
+                  checksumSha256: uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek=
+              infected:
+                value:
+                  eventId: 0b6f1c55-5b7c-4f0e-9d0a-6a4f7b0f9e21
+                  eventTime: '2026-12-16T10:07:40Z'
+                  threadId: THREAD-001
+                  interactionId: INT-001
+                  mftFileId: example-mft-file-id-2
+                  documentName: invoice.pdf
+                  fileSizeBytes: 91020
+                  status: QUARANTINED
+                  statusReason: INFECTED
       responses:
-        '201':
-          description: UUID issued
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Document'}
-              example: {externalDocumentId: 0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01, status: REGISTERED}
         '200':
-          description: UUID already issued for this landingFileId
+          description: Recorded, or already recorded. externalDocumentId is present only for an AVAILABLE document.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Document'}
+              schema:
+                type: object
+                required: [mftFileId]
+                properties:
+                  mftFileId: {type: string}
+                  externalDocumentId: {type: string, format: uuid, description: The document UUID. Issued only by SDEC.}
+              example: {mftFileId: example-mft-file-id-1, externalDocumentId: 0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01}
         '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
@@ -85,91 +104,11 @@ paths:
               additionalProperties: false
               required: [mftFileId, status]
               properties:
-                mftFileId: {type: string, description: Identifier of the document in the MFT documents area.}
+                mftFileId: {type: string, description: Identifier of the saved copy in the MFT documents area.}
                 status: {type: string, enum: [AVAILABLE]}
             example: {mftFileId: example-mft-file-id, status: AVAILABLE}
       responses:
         '200': {description: Stored. Repeating the same call changes nothing.}
-        '404': {$ref: '#/components/responses/Problem'}
-        '503': {$ref: '#/components/responses/Problem'}
-  /rejected-documents:
-    post:
-      operationId: rejectDocument
-      summary: "Option 1: report a file that is infected or could not be scanned"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [landingFileId, threadId, interactionId, documentName, reason]
-              properties:
-                landingFileId: {type: string}
-                threadId: {type: string}
-                interactionId: {type: string}
-                documentName: {type: string}
-                reason: {type: string, enum: [INFECTED, SCAN_FAILED]}
-            example: {landingFileId: example-landing-file-id, threadId: THREAD-001, interactionId: INT-001, documentName: accounts-2026.pdf, reason: INFECTED}
-      responses:
-        '204': {description: Recorded}
-        '404': {$ref: '#/components/responses/Problem'}
-        '503': {$ref: '#/components/responses/Problem'}
-  /threads/{threadId}/interactions/{interactionId}/documents:
-    put:
-      operationId: reportDocuments
-      summary: "Option 2: send all documents of one upload with checksum and status"
-      description: |
-        The list is always complete and replaces the previous one. SDEC issues a UUID for each new mftFileId and keeps
-        the UUID of any mftFileId it already knows.
-      parameters:
-        - name: threadId
-          in: path
-          required: true
-          schema: {type: string}
-        - name: interactionId
-          in: path
-          required: true
-          schema: {type: string}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/DocumentList'}
-            example:
-              documents:
-                - mftFileId: example-mft-file-id-1
-                  documentName: accounts-2026.pdf
-                  fileSizeBytes: 482113
-                  status: AVAILABLE
-                  checksumSha256: uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek=
-                - mftFileId: example-mft-file-id-2
-                  documentName: invoice.pdf
-                  fileSizeBytes: 91020
-                  status: QUARANTINED
-                  statusReason: INFECTED
-      responses:
-        '200':
-          description: Stored
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [documents]
-                properties:
-                  documents:
-                    type: array
-                    items:
-                      type: object
-                      required: [mftFileId, externalDocumentId]
-                      properties:
-                        mftFileId: {type: string}
-                        externalDocumentId: {type: string, format: uuid}
-              example:
-                documents:
-                  - {mftFileId: example-mft-file-id-1, externalDocumentId: 0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01}
-                  - {mftFileId: example-mft-file-id-2, externalDocumentId: 8a1de7ce-2f55-4a0c-a7b0-5f3f0c7a9b02}
-        '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
 components:
@@ -188,42 +127,21 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
-    RegisterDocument:
+    DocumentEvent:
       type: object
-      additionalProperties: false
-      required: [landingFileId, threadId, interactionId, documentName, fileSizeBytes, checksumSha256]
+      additionalProperties: true
+      required: [eventId, eventTime, threadId, interactionId, mftFileId, documentName, fileSizeBytes, status]
       properties:
-        landingFileId: {type: string, description: MFT identifier of the file in the landing area.}
+        eventId: {type: string}
+        eventTime: {type: string, format: date-time}
         threadId: {type: string}
         interactionId: {type: string}
+        mftFileId: {type: string}
         documentName: {type: string}
         fileSizeBytes: {type: integer, format: int64}
-        checksumSha256: {type: string, minLength: 44, maxLength: 44, description: Base64 of the 32 raw bytes.}
-    DocumentList:
-      type: object
-      additionalProperties: false
-      required: [documents]
-      properties:
-        documents:
-          type: array
-          description: Empty if no file has landed.
-          items:
-            type: object
-            additionalProperties: false
-            required: [mftFileId, documentName, fileSizeBytes, status]
-            properties:
-              mftFileId: {type: string}
-              documentName: {type: string}
-              fileSizeBytes: {type: integer, format: int64}
-              status: {type: string, enum: [AVAILABLE, QUARANTINED, FAILED, PENDING]}
-              statusReason: {type: string}
-              checksumSha256: {type: string, minLength: 44, maxLength: 44, description: Present when status is AVAILABLE.}
-    Document:
-      type: object
-      required: [externalDocumentId, status]
-      properties:
-        externalDocumentId: {type: string, format: uuid, description: The document UUID. Issued only by SDEC.}
-        status: {type: string, enum: [REGISTERED, AVAILABLE]}
+        status: {type: string, enum: [AVAILABLE, QUARANTINED, FAILED]}
+        statusReason: {type: string}
+        checksumSha256: {type: string, minLength: 44, maxLength: 44, description: Base64 of the 32 raw bytes. Required when status is AVAILABLE.}
     Problem:
       type: object
       required: [title, status, code]

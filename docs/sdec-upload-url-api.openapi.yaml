@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: SDEC upload URL API (SDEC Frontend to Boomi CAM)
-  version: 0.5.0-draft
+  version: 0.6.0-draft
   description: |
     Proposed change to SDEC-MFT-API-01 (IDD-FT-002 / IDD-FT-003).
     Called directly by the SDEC Frontend / User Browser. Returns one upload URL that accepts up to maxFileCount documents.
@@ -55,37 +55,6 @@ paths:
         '429': {$ref: '#/components/responses/Problem'}
         '502': {$ref: '#/components/responses/Problem'}
         '504': {$ref: '#/components/responses/Problem'}
-  /upload_complete:
-    post:
-      operationId: completeUpload
-      summary: "Option 2: tell Boomi that the user has finished uploading"
-      description: |
-        Boomi reads every file of the interaction, creates the checksums and sends the complete list to the SDEC Backend.
-        May be called again after a replacement upload. Files already reported are included again in the new list.
-      parameters:
-        - name: X-Correlation-ID
-          in: header
-          required: false
-          schema: {type: string, format: uuid}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [sourceSystem, threadId, interactionId]
-              properties:
-                sourceSystem: {type: string, maxLength: 30}
-                threadId: {$ref: '#/components/schemas/Id'}
-                interactionId: {$ref: '#/components/schemas/Id'}
-            example: {sourceSystem: SDEC, threadId: THREAD-001, interactionId: INT-001}
-      responses:
-        '202': {description: Accepted. Processing continues in the background.}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '429': {$ref: '#/components/responses/Problem'}
-        '503': {$ref: '#/components/responses/Problem'}
 components:
   securitySchemes:
     oauth2:
