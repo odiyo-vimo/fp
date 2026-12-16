@@ -1,0 +1,118 @@
+openapi: 3.0.3
+info:
+  title: Boomi MFT Upload_Links (as observed)
+  version: 0.1.0-draft
+  description: |
+    Derived from one sample request and response supplied by Boomi on 15 December 2026, not from published Boomi
+    documentation. Required fields, types, limits, status codes and error bodies need confirmation by Boomi.
+    All identifiers and tokens below are placeholders.
+servers:
+  - url: https://{mftHost}
+    variables:
+      mftHost: {default: mft.example.invalid}
+security:
+  - apiKey: []
+paths:
+  /api/Files/1.0/Upload_Links:
+    post:
+      operationId: createUploadLink
+      summary: Create an upload link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateUploadLink'}
+            example:
+              flowEndpointId: 101
+              serverPathId: 102
+              activeDuration: 3600
+              baseSubfolder: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+              maxFileCount: 10
+              maxFileBytes: 10737418240
+              maxTotalBytes: 107374182400
+              tags:
+                - {name: sourceSystem, value: SDEC}
+                - {name: fileCollectionId, value: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11}
+                - {name: businessReference, value: THR-000123}
+      responses:
+        '2XX':
+          description: Link created. The exact status code is not visible in the sample.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UploadLink'}
+              example:
+                token: mftul_v1_REDACTED
+                id: 11111111-2222-4333-8444-555555555555
+                organization: {id: 1, name: SDEC-POC}
+                flow: {id: 100, name: SDEC-POC-Upload}
+                flowEndpoint: {id: 101, name: SDEC-POC-Upload}
+                endpoint: {id: 99, name: SDEC-POC-Upload}
+                issuer: {type: apiKey, id: 'sha256:REDACTED', displayName: example}
+                createdAt: '2026-12-16T10:00:00.000+00:00'
+                expiresAt: '2026-12-16T11:00:00.000+00:00'
+                activeDuration: 3600
+                revokedAt: null
+                serverPath: {id: 102, path: /}
+                baseSubfolder: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                tags:
+                  - {name: fileCollectionId, value: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11}
+                limits: {maxFileCount: 10, maxFileBytes: 10737418240, maxTotalBytes: 107374182400}
+                usage: {fileCount: 0, bytes: 0}
+components:
+  securitySchemes:
+    apiKey: {type: apiKey, in: header, name: ApiKey}
+  schemas:
+    Tag:
+      type: object
+      required: [name, value]
+      properties: {name: {type: string}, value: {type: string}}
+    Ref:
+      type: object
+      properties: {id: {type: integer}, name: {type: string}}
+    Limits:
+      type: object
+      properties:
+        maxFileCount: {type: integer}
+        maxFileBytes: {type: integer, format: int64}
+        maxTotalBytes: {type: integer, format: int64}
+    CreateUploadLink:
+      type: object
+      required: [flowEndpointId, serverPathId, activeDuration]
+      properties:
+        flowEndpointId: {type: integer, description: Static per environment.}
+        serverPathId: {type: integer, description: Static per environment.}
+        activeDuration: {type: integer, description: Link lifetime in seconds.}
+        baseSubfolder: {type: string, description: Folder created under the server path.}
+        maxFileCount: {type: integer}
+        maxFileBytes: {type: integer, format: int64}
+        maxTotalBytes: {type: integer, format: int64}
+        tags:
+          type: array
+          description: Apply to the link, so to every file uploaded with it.
+          items: {$ref: '#/components/schemas/Tag'}
+    UploadLink:
+      type: object
+      required: [token, id, expiresAt]
+      properties:
+        token: {type: string, description: Bearer credential. Anyone holding it can upload until expiresAt.}
+        id: {type: string, format: uuid}
+        organization: {$ref: '#/components/schemas/Ref'}
+        flow: {$ref: '#/components/schemas/Ref'}
+        flowEndpoint: {$ref: '#/components/schemas/Ref'}
+        endpoint: {$ref: '#/components/schemas/Ref'}
+        issuer:
+          type: object
+          properties: {type: {type: string}, id: {type: string}, displayName: {type: string}}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        activeDuration: {type: integer}
+        revokedAt: {type: string, format: date-time, nullable: true}
+        serverPath:
+          type: object
+          properties: {id: {type: integer}, path: {type: string}}
+        baseSubfolder: {type: string}
+        tags: {type: array, items: {$ref: '#/components/schemas/Tag'}}
+        limits: {$ref: '#/components/schemas/Limits'}
+        usage:
+          type: object
+          properties: {fileCount: {type: integer}, bytes: {type: integer, format: int64}}

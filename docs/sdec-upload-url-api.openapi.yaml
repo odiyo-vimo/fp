@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: SDEC upload URL API (SDEC to Boomi iPaaS)
+  version: 0.2.0-draft
+  description: |
+    Proposed change to SDEC-MFT-API-01 (IDD-FT-002 / IDD-FT-003) so that one upload URL can accept many documents
+    and so that browsers without JavaScript are supported.
+    Main changes: fileCollectionId is supplied by SDEC, file details and checksumSha256 are no longer sent when the
+    URL is requested, and the checksum is returned later in the file_upload_succeeded event.
+servers:
+  - url: https://{camHost}/sdec/v1
+    description: Boomi CAM. Host and base path to be confirmed per environment.
+    variables:
+      camHost: {default: cam.example.invalid}
+security:
+  - oauth2: [file-transfer.upload.request]
+paths:
+  /generate_presignedurl:
+    post:
+      operationId: generatePresignedUrl
+      summary: Request one or more upload URLs for a file collection
+      description: |
+        Repeating the call with the same fileCollectionId is safe. It returns a new URL that writes to the same
+        MFT subfolder. Use this when a URL has expired or the first response was lost.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UploadUrlRequest'}
+            examples:
+              oneUrlManyDocuments:
+                value:
+                  linkMode: COLLECTION
+                  fileCollectionId: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                  sourceSystem: SDEC
+                  businessReference: THR-000123
+                  maxFileCount: 10
+              oneUrlPerDocument:
+                value:
+                  linkMode: DOCUMENT
+                  fileCollectionId: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                  sourceSystem: SDEC
+                  businessReference: THR-000123
+                  externalDocumentIds:
+                    - 0d7f7c52-0c34-4c0e-8c55-0a5f3f2b7e01
+                    - 8a1de7ce-2f55-4a0c-a7b0-5f3f0c7a9b02
+      responses:
+        '201':
+          description: Upload URLs issued. One entry for COLLECTION, one entry per document for DOCUMENT.
+          headers:
+            Cache-Control: {schema: {type: string, example: no-store}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UploadUrlResponse'}
+              examples:
+                oneUrlManyDocuments:
+                  value:
+                    fileCollectionId: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                    correlationId: 3f3c1c1e-7c57-4c0f-9a39-6f0b8f0e2d10
+                    uploads:
+                      - uploadLinkId: 11111111-2222-4333-8444-555555555555
+                        method: POST
+                        url: https://mft.example.invalid/REDACTED
+                        createdAt: '2026-12-16T10:00:00Z'
+                        expiresAt: '2026-12-16T11:00:00Z'
+                        limits: {maxFileCount: 10, maxFileBytes: 10737418240, maxTotalBytes: 107374182400}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+webhooks:
+  documentEvent:
+    post:
+      summary: Document event sent by Boomi Process 1 to the SDEC webhook
+      description: |
+        The webhook URL is configured per environment and is not sent in the request.
+        SDEC must process each mftFileId once. A repeat returns the same externalDocumentId.
+        Webhook security is decision D-16.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/cloudevents+json:
+            schema: {$ref: '#/components/schemas/DocumentEvent'}
+            examples:
+              succeeded:
+                value:
+                  specversion: '1.0'
+                  id: 7d0a3f7e-30f1-4b57-8a68-2d8f1f3b6c77
+                  source: boomi/mft/sdec-upload
+                  type: file_upload_succeeded
+                  time: '2026-12-16T10:07:12Z'
+                  datacontenttype: application/json
+                  data:
+                    fileCollectionId: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                    mftFileId: example-mft-file-id
+                    documentName: accounts-2026.pdf
+                    fileSizeBytes: 482113
+                    status: AVAILABLE
+                    checksumSha256: uU0nuZNNPgilLlLX2n2r+sSE7+N6U4DukIj3rOLvzek=
+      responses:
+        '200':
+          description: Registered, or already registered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [externalDocumentId, mftFileId]
+                properties:
+                  externalDocumentId: {type: string, format: uuid}
+                  mftFileId: {type: string}
+        '404': {description: Unknown fileCollectionId. Boomi does not re-try and raises an alert.}
+        '503': {description: SDEC unavailable. Boomi re-tries with backoff (D-17).}
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example.invalid/oauth2/token
+          scopes: {file-transfer.upload.request: Request upload URLs}
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema: {type: string, format: uuid}
+  responses:
+    Problem:
+      description: Problem response
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    UploadUrlRequest:
+      type: object
+      additionalProperties: false
+      required: [linkMode, fileCollectionId, sourceSystem, businessReference]
+      properties:
+        linkMode:
+          type: string
+          enum: [COLLECTION, DOCUMENT]
+          description: COLLECTION gives one URL for many documents. DOCUMENT gives one URL per externalDocumentId.
+        fileCollectionId:
+          type: string
+          format: uuid
+          description: Issued by SDEC for one upload. Becomes the MFT subfolder.
+        sourceSystem: {type: string, maxLength: 30, description: Must match the client ID in the token.}
+        businessReference: {type: string, maxLength: 64, description: Thread reference. Must not contain personal data.}
+        maxFileCount: {type: integer, minimum: 1, maximum: 10, default: 10, description: COLLECTION only.}
+        externalDocumentIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items: {type: string, format: uuid}
+          description: Required for DOCUMENT, not allowed for COLLECTION (400 if broken).
+    UploadUrlResponse:
+      type: object
+      required: [fileCollectionId, correlationId, uploads]
+      properties:
+        fileCollectionId: {type: string, format: uuid}
+        correlationId: {type: string, format: uuid}
+        uploads:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/UploadLink'}
+    UploadLink:
+      type: object
+      required: [uploadLinkId, method, url, expiresAt, limits]
+      properties:
+        externalDocumentId: {type: string, format: uuid, description: DOCUMENT mode only.}
+        uploadLinkId: {type: string, format: uuid, description: The id returned by Boomi MFT.}
+        method: {type: string, enum: [POST, PUT], description: To be confirmed with Boomi (D-28).}
+        url: {type: string, format: uri, description: Contains the MFT token. Treat as a password and never log it in full.}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        limits:
+          type: object
+          properties:
+            maxFileCount: {type: integer}
+            maxFileBytes: {type: integer, format: int64}
+            maxTotalBytes: {type: integer, format: int64}
+    DocumentEvent:
+      type: object
+      required: [specversion, id, source, type, time, data]
+      properties:
+        specversion: {type: string, enum: ['1.0']}
+        id: {type: string}
+        source: {type: string}
+        type: {type: string, enum: [file_upload_succeeded, file_upload_failed]}
+        time: {type: string, format: date-time}
+        datacontenttype: {type: string}
+        data:
+          type: object
+          required: [fileCollectionId, mftFileId, documentName, fileSizeBytes, status]
+          properties:
+            fileCollectionId: {type: string, format: uuid}
+            externalDocumentId: {type: string, format: uuid, description: DOCUMENT mode only.}
+            mftFileId: {type: string}
+            documentName: {type: string}
+            fileSizeBytes: {type: integer, format: int64}
+            status: {type: string, enum: [AVAILABLE, QUARANTINED, REJECTED]}
+            statusReason: {type: string}
+            checksumSha256: {type: string, minLength: 44, maxLength: 44, description: Base64 of the 32 raw bytes. Present when status is AVAILABLE.}
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string}
+        correlationId: {type: string}
