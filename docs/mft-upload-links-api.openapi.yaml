@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
   title: Boomi MFT Upload_Links (as observed)
-  version: 0.1.0-draft
+  version: 0.3.0-draft
   description: |
     Derived from one sample request and response supplied by Boomi on 15 December 2026, not from published Boomi
     documentation. Required fields, types, limits, status codes and error bodies need confirmation by Boomi.
+    The example shows the SDEC use: one link for n documents, here n = 5.
     All identifiers and tokens below are placeholders.
 servers:
   - url: https://{mftHost}
@@ -26,14 +27,13 @@ paths:
               flowEndpointId: 101
               serverPathId: 102
               activeDuration: 3600
-              baseSubfolder: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
-              maxFileCount: 10
+              baseSubfolder: SESSION-001
+              maxFileCount: 5
               maxFileBytes: 10737418240
-              maxTotalBytes: 107374182400
+              maxTotalBytes: 53687091200
               tags:
                 - {name: sourceSystem, value: SDEC}
-                - {name: fileCollectionId, value: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11}
-                - {name: businessReference, value: THR-000123}
+                - {name: sessionId, value: SESSION-001}
       responses:
         '2XX':
           description: Link created. The exact status code is not visible in the sample.
@@ -53,10 +53,10 @@ paths:
                 activeDuration: 3600
                 revokedAt: null
                 serverPath: {id: 102, path: /}
-                baseSubfolder: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11
+                baseSubfolder: SESSION-001
                 tags:
-                  - {name: fileCollectionId, value: 5b0c7c0e-6d0b-4a53-9f0e-2f6a4f1f9a11}
-                limits: {maxFileCount: 10, maxFileBytes: 10737418240, maxTotalBytes: 107374182400}
+                  - {name: sessionId, value: SESSION-001}
+                limits: {maxFileCount: 5, maxFileBytes: 10737418240, maxTotalBytes: 53687091200}
                 usage: {fileCount: 0, bytes: 0}
 components:
   securitySchemes:
